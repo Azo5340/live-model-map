@@ -11,7 +11,7 @@ import { ago, ALERT_STATUSES, BADGE, NO_DATA, QUALITY_RAMP, STATUS, statusOf } f
 import type { Network3DHandle } from "./network3d/Network3D";
 import type { AIModel, Checkup, EvalSummary, ModelStatus, Providers, StreamEvent, TodoItem } from "./types";
 import { useLiveData } from "./useLiveData";
-import { hasWebGL, useReducedMotion } from "./useReducedMotion";
+import { probeWebGL, useReducedMotion } from "./useReducedMotion";
 
 // three.js is large: load the 3D view on its own so the rest of the page paints first.
 const Network3D = lazy(() => import("./network3d/Network3D"));
@@ -38,7 +38,18 @@ export default function App() {
   const network = useRef<Network3DHandle>(null);
   const modelsRef = useRef(models);
   modelsRef.current = models;
-  const webgl = useMemo(hasWebGL, []);
+  // WebGL can be missing from the start (browser turned it off) or taken away later (GPU crash):
+  // both show what happened and a way to bring the 3D view back without reloading.
+  const [gl, setGl] = useState(probeWebGL);
+  const webgl = gl.ok;
+  const [glLost, setGlLost] = useState(false);
+  const [viewKey, setViewKey] = useState(0);
+  const retry3D = useCallback(() => {
+    const probe = probeWebGL();
+    setGl(probe);
+    setGlLost(false);
+    if (probe.ok) setViewKey((k) => k + 1);
+  }, []);
 
   const flash = useCallback((id: string, kind: "new" | "updated") => {
     setFlashes((f) => ({ ...f, [id]: kind }));
@@ -195,6 +206,8 @@ export default function App() {
           {webgl ? (
             <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Loading the 3D network…</div>}>
               <Network3D
+                key={viewKey}
+                onContextLost={setGlLost}
                 ref={network}
                 models={models}
                 providers={providers}
@@ -209,10 +222,33 @@ export default function App() {
             </Suspense>
           ) : (
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-slate-400">
-              <p className="max-w-sm">
-                This browser doesn't support WebGL, which the 3D network needs. The lists on the left still
-                work; clicking a model opens its details.
+              <div className="max-w-md space-y-3">
+                <p className="text-base text-slate-100">Your browser has turned off 3D graphics</p>
+                <p>
+                  The map needs WebGL. Quitting and reopening the browser usually brings it back; if not, check that
+                  hardware acceleration is on in its settings. The lists on the left still work.
+                </p>
+                {gl.reason && <p className="text-xs text-slate-500">Browser says: {gl.reason}</p>}
+                <button
+                  onClick={retry3D}
+                  className="rounded-lg border border-white/15 px-3 py-1.5 text-slate-100 hover:border-white/40"
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          )}
+          {webgl && glLost && (
+            <div className="absolute inset-x-3 bottom-4 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-white/15 bg-panel/95 px-4 py-3 text-sm">
+              <p className="flex-1 text-slate-300">
+                The browser interrupted the 3D view. It usually comes back on its own.
               </p>
+              <button
+                onClick={retry3D}
+                className="shrink-0 rounded-lg border border-white/15 px-3 py-1.5 text-slate-100 hover:border-white/40"
+              >
+                Restart 3D
+              </button>
             </div>
           )}
 

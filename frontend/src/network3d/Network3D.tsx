@@ -45,6 +45,8 @@ interface Props {
   /** Node colors: live status (default) or measured reasoning quality. */
   colorMode: "status" | "quality";
   evaluation: EvalSummary | null;
+  /** The browser took the 3D context away (true) or gave it back (false). */
+  onContextLost?: (lost: boolean) => void;
 }
 
 const BACKGROUND = THEME.background;
@@ -181,7 +183,7 @@ function tooltip(n: GNode, quality: QualityTip): string {
 }
 
 const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
-  { models, providers, selectedId, flashes, onSelect, onClear, reducedMotion, colorMode, evaluation },
+  { models, providers, selectedId, flashes, onSelect, onClear, reducedMotion, colorMode, evaluation, onContextLost },
   ref,
 ) {
   const fgRef = useRef<ForceGraphMethods<GNode, GLink> | undefined>(undefined);
@@ -350,6 +352,28 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // If the browser takes the GPU away (a crash, the Mac switching graphics), say so; three.js
+  // redraws by itself when the context is given back.
+  const onContextLostRef = useRef(onContextLost);
+  onContextLostRef.current = onContextLost;
+  const mounted = size.width > 0;
+  useEffect(() => {
+    const fg = fgRef.current;
+    if (!fg || !mounted) return;
+    const canvas = (fg.renderer() as THREE.WebGLRenderer).domElement;
+    const lost = (e: Event) => {
+      e.preventDefault(); // allows the browser to restore the context later
+      onContextLostRef.current?.(true);
+    };
+    const restored = () => onContextLostRef.current?.(false);
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
+    };
+  }, [mounted]);
 
   // Physics, lighting, bloom and renderer settings, once the graph exists.
   useEffect(() => {

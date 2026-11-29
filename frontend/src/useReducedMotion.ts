@@ -14,12 +14,23 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** WebGL is required for the 3D view; without it the app shows a notice instead. */
-export function hasWebGL(): boolean {
+/**
+ * WebGL is required for the 3D view. Returns whether the browser will create a WebGL context
+ * and, when it won't, the reason it gives (e.g. GPU access turned off after crashes).
+ * The test context is released right away so it doesn't count against the browser's limit.
+ */
+export function probeWebGL(): { ok: boolean; reason: string | null } {
+  let reason: string | null = null;
   try {
     const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
+    canvas.addEventListener("webglcontextcreationerror", (e) => {
+      reason = (e as WebGLContextEvent).statusMessage || reason;
+    });
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    if (!gl) return { ok: false, reason };
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return { ok: true, reason: null };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }
 }
