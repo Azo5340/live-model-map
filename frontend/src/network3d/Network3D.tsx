@@ -357,7 +357,8 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
   // redraws by itself when the context is given back.
   const onContextLostRef = useRef(onContextLost);
   onContextLostRef.current = onContextLost;
-  const mounted = size.width > 0;
+  // Same readiness as the setup below: the graph (and its canvas) only exists once the fonts are in.
+  const mounted = size.width > 0 && fontReady;
   useEffect(() => {
     const fg = fgRef.current;
     if (!fg || !mounted) return;
