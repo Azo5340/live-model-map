@@ -57,8 +57,9 @@ live-model-map/
   light roll in; provider streams are the main connections, model streams stay faint (5–15 %),
   provider → model and lineage lines are hairlines (7 % and 8 %). No relation is ever removed, only
   dimmed; nothing between models is made up.
-- **Focus**: hovering a node shows its tag right away; staying on it for half a second names its
-  models, lights its links and dims everything else, so sweeping across the map stays calm.
+- **Focus**: hovering a company shows a card with its five most downloaded models (and how many
+  more); staying on it for half a second lights its family and dims everything else, without
+  piling model names on the map. Hovering a model names only its company and lineage.
   Clicking keeps that focus and opens its panel (model or provider). Esc, a click in empty space or
   "Reset view" returns to the global view.
 - **Look**: white on black, like a star chart. Each provider with a colourful logo gives its

@@ -141,9 +141,10 @@ const escapeHtml = (s: string) =>
 type QualityTip = { models: Record<string, ModelEval>; threshold: number } | null;
 
 /** Hover tag: the name, and underneath only the key facts. */
-const tag = (name: string, hue: string, lines: string[]) =>
+const tag = (name: string, hue: string, lines: string[], extra = "") =>
   `<div class="net-tip"><div class="net-tip-name"><span class="net-tip-dot" style="background:${hue}"></span>${escapeHtml(name)}</div>` +
   lines.map((l) => `<div class="net-tip-sub">${l}</div>`).join("") +
+  extra +
   `</div>`;
 
 /** In the quality view, what the evaluation measured for a model. */
@@ -162,16 +163,39 @@ const alertLine = (s: GNode["status"]) =>
     ? `<span class="net-tip-alert" style="color:${STATUS[s].color}">${STATUS[s].label}</span>`
     : null;
 
-function tooltip(n: GNode, quality: QualityTip): string {
+/** How many of a company's models its hover card lists (most downloaded first). */
+const CARD_MODELS = 5;
+
+/** A company's card lists its top models, so they don't need tags piled on the map. */
+function modelList(models: GNode[]): string {
+  const top = models.slice(0, CARD_MODELS);
+  const rows = top
+    .map(
+      (m) =>
+        `<div class="net-tip-model"><span class="net-tip-model-name">${escapeHtml(m.name)}</span>` +
+        `<span class="net-tip-model-n">${fmt(m.volume)}</span></div>`,
+    )
+    .join("");
+  const rest = models.length - top.length;
+  const more = rest > 0 ? `<div class="net-tip-more">+ ${rest} more · click to see all</div>` : "";
+  return `<div class="net-tip-list">${rows}${more}</div>`;
+}
+
+function tooltip(n: GNode, quality: QualityTip, familyOf: (provider: string) => GNode[]): string {
   if (n.kind === "engine") {
     return tag("Live Core", CORE, ["Checks every model every 15 min"]);
   }
   if (n.kind === "provider") {
     const count = n.modelCount ?? 0;
-    return tag(n.name, n.hue, [
-      `${count} model${count === 1 ? "" : "s"} · ${fmt(n.volume)} downloads/day`,
-      ...[alertLine(n.status)].filter((x): x is string => !!x),
-    ]);
+    return tag(
+      n.name,
+      n.hue,
+      [
+        `${count} model${count === 1 ? "" : "s"} · ${fmt(n.volume)} downloads/day`,
+        ...[alertLine(n.status)].filter((x): x is string => !!x),
+      ],
+      modelList(familyOf(n.provider ?? n.name)),
+    );
   }
   const m = n.model!;
   const lines = [`${escapeHtml(m.provider)} · ${fmt(m.usage.download_count_24h)} downloads/day`];
@@ -293,7 +317,12 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     colorMode === "quality" && evaluation
       ? { models: evaluation.models, threshold: underratedThreshold(evaluation.models) }
       : null;
-  const nodeLabel = useCallback((n: GNode) => tooltip(n, qualityTipRef.current), []);
+  const familyOf = useCallback(
+    (provider: string) =>
+      [...cache.values()].filter((m) => m.kind === "model" && m.provider === provider).sort((a, b) => b.volume - a.volume),
+    [cache],
+  );
+  const nodeLabel = useCallback((n: GNode) => tooltip(n, qualityTipRef.current, familyOf), [familyOf]);
 
   // Label placement, like a map: the most important tags are kept (core, then the focused
   // node's family, then by downloads) and a tag that would overlap one already placed fades out.
@@ -651,10 +680,13 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     const focusId = dwellRef.current ?? selectedRef.current;
     const active = !!focusId && focusId !== ENGINE_ID && cache.has(focusId);
     const related = new Set<string>(active ? [focusId!, ...(neighbors.get(focusId!) ?? [])] : []);
+    const focusIsModel = active && cache.get(focusId!)?.kind === "model";
     for (const [id, group] of objects) {
       const anim = group.userData.anim as NodeAnim;
       if (id === ENGINE_ID) continue;
-      setFocus(anim, !active || related.has(id), active && related.has(id));
+      // Names on the map only when focusing a model (its company and lineage, a handful);
+      // a company's models are listed in its hover card instead of piled up as tags.
+      setFocus(anim, !active || related.has(id), active && focusIsModel && related.has(id));
     }
     markHovered(hoveredRef.current?.id ?? null); // tags created by the focus above included
     // Place the new tags as soon as they've been positioned (two frames), not on the next tick.
