@@ -42,7 +42,7 @@ live-model-map/
 
 `frontend/src/network3d/` — react-force-graph-3d + Three.js, lazy-loaded:
 
-- **Central "Live Analysis Core"**: the check-up that collects and analyses the data — a diffuse
+- **Central "Live Core"**: the check-up that collects and analyses the data — a diffuse
   electric-blue glow (no pure white), bright enough to be the focal point without washing out the
   center; it gains energy and sends out ripples as trains of light arrive.
 - **Layout**: a "galactic disc" facing the camera. Providers are softly anchored on a sunflower

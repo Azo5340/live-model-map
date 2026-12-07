@@ -162,7 +162,7 @@ const alertLine = (s: GNode["status"]) =>
 
 function tooltip(n: GNode, quality: QualityTip): string {
   if (n.kind === "engine") {
-    return tag("Live analysis core", CORE, ["Checks every model every 15 min"]);
+    return tag("Live Core", CORE, ["Checks every model every 15 min"]);
   }
   if (n.kind === "provider") {
     const count = n.modelCount ?? 0;

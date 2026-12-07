@@ -55,8 +55,8 @@ const FEATURED_MODELS = 12;
 // Three sizes per kind instead of a continuous scale, so the hierarchy reads at a
 // glance; the smallest provider size still keeps logos recognisable.
 export const TIER_RADIUS: Record<"provider" | "model", [number, number, number]> = {
-  provider: [64, 47, 34],
-  model: [22, 15, 10],
+  provider: [70, 52, 38],
+  model: [28, 19, 13],
 };
 
 /** Main = top 15 % by downloads, secondary = next 35 %, minor = the rest. */
@@ -117,7 +117,7 @@ export function buildGraph(
   const engine = reuse(ENGINE_ID, {
     id: ENGINE_ID,
     kind: "engine",
-    name: "LIVE ANALYSIS CORE",
+    name: "Live Core",
     volume: 0,
     status: "operational",
     tier: 0,

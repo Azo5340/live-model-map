@@ -466,7 +466,7 @@ export function createEngine(pool: ResourcePool, node: GNode): THREE.Group {
   body.add(nebula, halo, rays, aura, edge, inner, heart, ...ripples);
 
   const anim = baseAnim("engine", node, body);
-  anim.label = nodeTag(anim, "Live analysis core", "Hugging Face · OpenRouter · LMArena", CORE, "core");
+  anim.label = nodeTag(anim, "Live Core", "Hugging Face · OpenRouter · LMArena", CORE, "core");
   let energy = 0.3;
   let sinceRipple = 0;
   let next = 0;
