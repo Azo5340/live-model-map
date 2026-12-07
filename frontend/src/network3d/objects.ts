@@ -62,6 +62,8 @@ export interface NodeAnim {
 }
 
 const TEX = 256; // canvas size for badge textures
+/** Logo texture size by tier: main providers are the ones people zoom in on. */
+const LOGO_SIZE = [512, 384, 256] as const;
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Decorative objects (glows, rings, labels, streams) are skipped by mouse picking, which only tests node badges. */
@@ -69,9 +71,9 @@ function noPick<T extends THREE.Object3D>(...objects: T[]): void {
   for (const o of objects) o.raycast = () => {};
 }
 
-function canvas2d() {
+function canvas2d(size = TEX) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = TEX;
+  canvas.width = canvas.height = size;
   return { canvas, ctx: canvas.getContext("2d")! };
 }
 
@@ -229,29 +231,30 @@ export class ResourcePool {
   }
 
   /** Provider logo filling a disc like a round avatar; initials on navy when there is no logo. */
-  logo(provider: string, url: string | null | undefined): THREE.Texture {
-    const key = `logo:${provider}|${url ?? ""}`;
+  /** `size` is the texture size in pixels: bigger for the main providers, which are seen up close. */
+  logo(provider: string, url: string | null | undefined, size = TEX): THREE.Texture {
+    const key = `logo:${provider}|${url ?? ""}|${size}`;
     const cached = this.textures.get(key);
     if (cached) return cached;
-    const { canvas, ctx } = canvas2d();
+    const { canvas, ctx } = canvas2d(size);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
+    texture.anisotropy = 8;
     this.textures.set(key, texture);
 
     const disc = () => {
       ctx.beginPath();
-      ctx.arc(TEX / 2, TEX / 2, TEX / 2 - 4, 0, Math.PI * 2);
+      ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
       ctx.closePath();
     };
     disc();
     ctx.fillStyle = "#1C1C1C";
     ctx.fill();
     ctx.fillStyle = THEME.text;
-    ctx.font = `700 ${TEX * 0.32}px "Manrope Variable", Manrope, system-ui, sans-serif`;
+    ctx.font = `700 ${size * 0.32}px "Manrope Variable", Manrope, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(provider.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?", TEX / 2, TEX / 2 + TEX * 0.02);
+    ctx.fillText(provider.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?", size / 2, size / 2 + size * 0.02);
     texture.needsUpdate = true;
 
     if (url) {
@@ -260,7 +263,7 @@ export class ResourcePool {
       img.decoding = "async";
       img.onload = () => {
         if (this.disposed) return;
-        ctx.clearRect(0, 0, TEX, TEX);
+        ctx.clearRect(0, 0, size, size);
         ctx.save();
         disc();
         ctx.fillStyle = "#ffffff";
@@ -268,13 +271,13 @@ export class ResourcePool {
         ctx.clip();
         // Hugging Face avatars are made for circular crops: fill the disc ("cover"),
         // centered and undistorted, like a profile picture.
-        const scale = Math.max(TEX / img.width, TEX / img.height);
+        const scale = Math.max(size / img.width, size / img.height);
         const w = img.width * scale;
         const h = img.height * scale;
-        ctx.drawImage(img, (TEX - w) / 2, (TEX - h) / 2, w, h);
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
         ctx.restore();
         disc();
-        ctx.lineWidth = 5;
+        ctx.lineWidth = (5 * size) / TEX;
         ctx.strokeStyle = "rgba(5,5,5,0.6)";
         ctx.stroke();
         texture.needsUpdate = true;
@@ -517,9 +520,9 @@ export function createProvider(pool: ResourcePool, node: GNode): THREE.Group {
   const glow = new THREE.Sprite(glowMat);
   glow.scale.setScalar(GLOW.provider.scale[node.tier]);
   const logoMat = pool.own(
-    new THREE.SpriteMaterial({ map: pool.logo(node.name, node.avatar), transparent: true, depthWrite: false }),
+    new THREE.SpriteMaterial({ map: pool.logo(node.name, node.avatar, LOGO_SIZE[node.tier]), transparent: true, depthWrite: false }),
   );
-  logoMat.color.set("#cfcfcf"); // neutral dim: true logo colors, kept under the bloom threshold
+  logoMat.color.set("#e6e6e6"); // near-true logo colours, still just under the bloom threshold
   const logo = new THREE.Sprite(logoMat);
   logo.scale.setScalar(2);
   logo.renderOrder = 2;

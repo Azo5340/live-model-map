@@ -52,7 +52,12 @@ interface Props {
 const BACKGROUND = THEME.background;
 /** Smallest network size (scene units) worth framing; below it the layout hasn't spread yet. */
 const MIN_FIT_EXTENT = 900;
-const MAX_PIXEL_RATIO = 1.25;
+/** Full sharpness on Retina screens (2×); the adaptive quality below lowers it if the GPU struggles. */
+const MAX_PIXEL_RATIO = 2;
+/** The first seconds are the layout settling (heavy and temporary): frame rate isn't judged then. */
+const QUALITY_GRACE_MS = 8000;
+/** Above this frame rate (three 2 s windows in a row) a lowered quality steps back up. */
+const GOOD_FPS = 55;
 /** How long the mouse must stay on a node before its sub-models are named and the rest dims. */
 const HOVER_DWELL_MS = 450;
 /** A press and release this close together (px) is a click, not a camera drag. */
@@ -447,6 +452,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
 
     const renderer = fg.renderer() as THREE.WebGLRenderer;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    fg.postProcessingComposer().setPixelRatio(renderer.getPixelRatio());
     rendererRef.current = renderer;
 
     // Deep-space background, star field and core dust, plus bloom so every light glows.
@@ -459,7 +465,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
 
     const composer = fg.postProcessingComposer();
     // Gentle bloom: only the brightest highlights glow; logos and the core stay legible.
-    const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.55, 0.55, 0.7);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.55, 0.55, 0.82);
     composer.addPass(bloom);
     bloomRef.current = bloom;
     composerRef.current = composer;
@@ -482,16 +488,22 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     let frames = 0;
     let windowStart = performance.now();
     let slowWindows = 0;
-    const stepQualityDown = () => {
-      const level = ++quality.current;
-      if (level === 1) {
-        rendererRef.current?.setPixelRatio(1);
-        composerRef.current?.setPixelRatio(1);
-      } else if (level === 2 && bloomRef.current) {
-        bloomRef.current.enabled = false;
-      } else if (level === 3 && spaceRef.current) {
-        spaceRef.current.group.visible = false;
-      }
+    let fastWindows = 0;
+    const startedAt = performance.now();
+    // Quality levels, best first: full resolution, 1.5×, 1×, then bloom off, then no star field.
+    // It steps down when the GPU struggles and back up when it has room again.
+    const full = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+    const ratios = [full, Math.min(full, 1.5), 1];
+    // The best level that hasn't proved too slow: going back above it needs a long calm spell
+    // (30 s), so the view doesn't flip between two sharpnesses every few seconds.
+    let floor = 0;
+    const applyQuality = (level: number) => {
+      quality.current = level;
+      const ratio = ratios[Math.min(level, ratios.length - 1)];
+      rendererRef.current?.setPixelRatio(ratio);
+      composerRef.current?.setPixelRatio(ratio);
+      if (bloomRef.current) bloomRef.current.enabled = level < 3;
+      if (spaceRef.current) spaceRef.current.group.visible = level < 4;
     };
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -500,10 +512,17 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       frames++;
       if (now - windowStart > 2000) {
         const fps = (frames * 1000) / (now - windowStart);
-        slowWindows = fps < MIN_FPS && !document.hidden ? slowWindows + 1 : 0;
-        if (slowWindows >= 2 && quality.current < 3) {
-          stepQualityDown();
+        const judged = now - startedAt > QUALITY_GRACE_MS && !document.hidden;
+        slowWindows = judged && fps < MIN_FPS ? slowWindows + 1 : 0;
+        fastWindows = judged && fps > GOOD_FPS ? fastWindows + 1 : 0;
+        if (slowWindows >= 2 && quality.current < 4) {
+          floor = Math.max(floor, quality.current + 1);
+          applyQuality(quality.current + 1);
           slowWindows = 0;
+        } else if (quality.current > 0 && fastWindows >= (quality.current - 1 < floor ? 15 : 3)) {
+          if (quality.current - 1 < floor) floor = quality.current - 1;
+          applyQuality(quality.current - 1);
+          fastWindows = 0;
         }
         frames = 0;
         windowStart = now;
