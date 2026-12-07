@@ -57,13 +57,14 @@ const MAX_PIXEL_RATIO = 2;
 /** The first seconds are the layout settling (heavy and temporary): frame rate isn't judged then. */
 const QUALITY_GRACE_MS = 8000;
 /** Above this frame rate (three 2 s windows in a row) a lowered quality steps back up. */
-const GOOD_FPS = 55;
+const GOOD_FPS = 45;
 /** How long the mouse must stay on a node before its sub-models are named and the rest dims. */
 const HOVER_DWELL_MS = 450;
 /** A press and release this close together (px) is a click, not a camera drag. */
 const CLICK_TOLERANCE = 6;
-/** Below this frame rate (measured over 2 s) the view steps its quality down. */
-const MIN_FPS = 40;
+/** Below this frame rate (measured over 2 s) the view steps its quality down: a slowly turning
+ *  map still reads as smooth at 30, so sharpness isn't given up before that. */
+const MIN_FPS = 30;
 
 /** Small deterministic jitter from an id, so the layout is the same on every load. */
 function hash01(id: string): number {
@@ -466,6 +467,10 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     const composer = fg.postProcessingComposer();
     // Gentle bloom: only the brightest highlights glow; logos and the core stay legible.
     const bloom = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.55, 0.55, 0.82);
+    // A glow is blurry by nature: compute it at half resolution. Same look, a fraction of the GPU
+    // cost, which leaves room to draw the map itself sharper.
+    const bloomSetSize = bloom.setSize.bind(bloom);
+    bloom.setSize = (w: number, h: number) => bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
     composer.addPass(bloom);
     bloomRef.current = bloom;
     composerRef.current = composer;
@@ -489,21 +494,27 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     let windowStart = performance.now();
     let slowWindows = 0;
     let fastWindows = 0;
-    const startedAt = performance.now();
-    // Quality levels, best first: full resolution, 1.5×, 1×, then bloom off, then no star field.
-    // It steps down when the GPU struggles and back up when it has room again.
+    // The grace period starts when the map has data (over the network that's a few seconds after
+    // the page opens), so the heavy first layout isn't mistaken for a slow GPU.
+    let dataAt = 0;
+    // Quality levels, best first: full resolution, 1.5×, 1.25×, 1×, then bloom off, then no
+    // star field. It steps down when the GPU struggles and back up when it has room again.
     const full = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-    const ratios = [full, Math.min(full, 1.5), 1];
+    const ratios = [full, Math.min(full, 1.5), Math.min(full, 1.25), 1];
+    const lastLevel = ratios.length + 1;
     // The best level that hasn't proved too slow: going back above it needs a long calm spell
     // (30 s), so the view doesn't flip between two sharpnesses every few seconds.
     let floor = 0;
+    // A step down on trial: the level it left, the frame rate before, and the rates measured since.
+    let trial: { from: number; before: number; samples: number[] } | null = null;
+    let noStepUntil = 0;
     const applyQuality = (level: number) => {
       quality.current = level;
       const ratio = ratios[Math.min(level, ratios.length - 1)];
       rendererRef.current?.setPixelRatio(ratio);
       composerRef.current?.setPixelRatio(ratio);
-      if (bloomRef.current) bloomRef.current.enabled = level < 3;
-      if (spaceRef.current) spaceRef.current.group.visible = level < 4;
+      if (bloomRef.current) bloomRef.current.enabled = level < ratios.length;
+      if (spaceRef.current) spaceRef.current.group.visible = level < lastLevel;
     };
     const loop = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -512,10 +523,27 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       frames++;
       if (now - windowStart > 2000) {
         const fps = (frames * 1000) / (now - windowStart);
-        const judged = now - startedAt > QUALITY_GRACE_MS && !document.hidden;
+        if (!dataAt && cache.size > 1) dataAt = now;
+        const judged = dataAt > 0 && now - dataAt > QUALITY_GRACE_MS && !document.hidden;
         slowWindows = judged && fps < MIN_FPS ? slowWindows + 1 : 0;
         fastWindows = judged && fps > GOOD_FPS ? fastWindows + 1 : 0;
-        if (slowWindows >= 2 && quality.current < 4) {
+        if (judged && trial) {
+          // Did the step down actually buy speed? If not, the slowness isn't about pixels (or
+          // the glow): give the sharpness back and don't try again for 5 minutes.
+          trial.samples.push(fps);
+          if (trial.samples.length >= 2) {
+            const after = trial.samples.reduce((a, b) => a + b, 0) / trial.samples.length;
+            if (after < trial.before * 1.15) {
+              applyQuality(trial.from);
+              floor = trial.from;
+              noStepUntil = now + 300_000;
+            }
+            trial = null;
+          }
+          slowWindows = 0;
+          fastWindows = 0;
+        } else if (slowWindows >= 2 && quality.current < lastLevel && now >= noStepUntil) {
+          trial = { from: quality.current, before: fps, samples: [] };
           floor = Math.max(floor, quality.current + 1);
           applyQuality(quality.current + 1);
           slowWindows = 0;
