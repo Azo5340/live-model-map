@@ -54,9 +54,11 @@ body {
 .float-tooltip-kap {
   background: transparent !important;
   padding: 0 !important;
+  /* Above the name-tag layer, which the 3D view adds after it. */
+  z-index: 10;
 }
 .net-tip {
-  background: rgba(13, 13, 13, 0.94);
+  background: #0D0D0D;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 9px 13px 10px;
@@ -109,6 +111,8 @@ body {
   white-space: nowrap;
   transition: opacity 0.25s;
 }
+/* The hovered node's tag steps aside: the hover card already shows its name. */
+.node-tag-anchor.is-hovered .node-tag { opacity: 0 !important; }
 /* Hidden by label placement when it would overlap a more important tag. */
 .node-tag-anchor.collides .node-tag { opacity: 0 !important; }
 .node-tag-dot {

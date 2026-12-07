@@ -193,6 +193,9 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
   const extraRenderers = useMemo(() => {
     const css = new CSS2DRenderer();
     css.domElement.style.pointerEvents = "none";
+    // The renderer gives each tag a z-index by depth (up to hundreds). Keep those inside this
+    // layer, so the hover card (z-index 10, a sibling) always draws above every tag.
+    css.domElement.style.zIndex = "1";
     return [css];
   }, []);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -292,34 +295,38 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       : null;
   const nodeLabel = useCallback((n: GNode) => tooltip(n, qualityTipRef.current), []);
 
-  // Label placement, like a map: every 300 ms, the most important tags are kept (core, focus,
-  // then by downloads) and a tag that would overlap one already placed fades out.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const tags: { el: HTMLElement; priority: number }[] = [];
-      for (const [nodeId, group] of objects) {
-        const anim = group.userData.anim as NodeAnim | undefined;
-        const label = anim?.label as (THREE.Object3D & { element?: HTMLElement }) | undefined;
-        if (!anim || !label?.element || !label.visible || label.element.style.display === "none") continue;
-        const n = cache.get(nodeId);
-        const focus = anim.fadeTarget === 1 && !anim.labelAlways ? 1e12 : 0;
-        const priority = nodeId === ENGINE_ID ? 1e15 : focus + (n?.volume ?? 0) * (n?.kind === "provider" ? 2 : 1);
-        tags.push({ el: label.element, priority });
-      }
-      tags.sort((a, b) => b.priority - a.priority);
-      const placed: DOMRect[] = [];
-      for (const { el, priority } of tags) {
-        const inner = el.firstElementChild as HTMLElement | null;
-        const r = (inner ?? el).getBoundingClientRect();
-        const hit = placed.some(
-          (p) => r.left < p.right + 4 && r.right > p.left - 4 && r.top < p.bottom + 3 && r.bottom > p.top - 3,
-        );
-        el.classList.toggle("collides", hit && priority < 1e12);
-        if (!hit || priority >= 1e12) placed.push(r);
-      }
-    }, 300);
-    return () => window.clearInterval(id);
+  // Label placement, like a map: the most important tags are kept (core, then the focused
+  // node's family, then by downloads) and a tag that would overlap one already placed fades out.
+  // Runs every 300 ms (the view moves) and right after a focus change (new tags appear).
+  const placeTags = useCallback(() => {
+    const tags: { el: HTMLElement; priority: number }[] = [];
+    for (const [nodeId, group] of objects) {
+      const anim = group.userData.anim as NodeAnim | undefined;
+      const label = anim?.label as (THREE.Object3D & { element?: HTMLElement }) | undefined;
+      if (!anim || !label?.element || !label.visible || label.element.style.display === "none") continue;
+      if (label.element.classList.contains("is-hovered")) continue; // hidden: the hover card names it
+      const n = cache.get(nodeId);
+      const focus = anim.fadeTarget === 1 && !anim.labelAlways ? 1e12 : 0;
+      const priority = nodeId === ENGINE_ID ? 1e15 : focus + (n?.volume ?? 0) * (n?.kind === "provider" ? 2 : 1);
+      tags.push({ el: label.element, priority });
+    }
+    tags.sort((a, b) => b.priority - a.priority);
+    const placed: DOMRect[] = [];
+    for (const { el, priority } of tags) {
+      const inner = el.firstElementChild as HTMLElement | null;
+      const r = (inner ?? el).getBoundingClientRect();
+      const hit = placed.some(
+        (p) => r.left < p.right + 4 && r.right > p.left - 4 && r.top < p.bottom + 3 && r.bottom > p.top - 3,
+      );
+      const hide = hit && priority < 1e15; // only the core is never hidden
+      el.classList.toggle("collides", hide);
+      if (!hide) placed.push(r);
+    }
   }, [objects, cache]);
+  useEffect(() => {
+    const id = window.setInterval(placeTags, 300);
+    return () => window.clearInterval(id);
+  }, [placeTags]);
 
   // A metrics/status update makes the node pulse once.
   useEffect(() => {
@@ -621,6 +628,19 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
   // Focus: the hovered node (or else the selected one) and its direct relations stay
   // bright, their links turn turquoise, everything else fades. Only material and
   // uniform changes: no React render, no graph re-processing.
+  /** Hides the hovered node's own name tag while its hover card is up (they'd say the same thing). */
+  const markHovered = useCallback(
+    (id: string | null) => {
+      for (const [nodeId, group] of objects) {
+        const label = (group.userData.anim as NodeAnim | undefined)?.label as
+          | (THREE.Object3D & { element?: HTMLElement })
+          | undefined;
+        label?.element?.classList.toggle("is-hovered", nodeId === id);
+      }
+    },
+    [objects],
+  );
+
   /** The node the mouse has stayed on long enough to be focused (see onHover). */
   const dwellRef = useRef<string | null>(null);
   const dwellTimer = useRef<number | undefined>(undefined);
@@ -636,6 +656,9 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       if (id === ENGINE_ID) continue;
       setFocus(anim, !active || related.has(id), active && related.has(id));
     }
+    markHovered(hoveredRef.current?.id ?? null); // tags created by the focus above included
+    // Place the new tags as soon as they've been positioned (two frames), not on the next tick.
+    requestAnimationFrame(() => requestAnimationFrame(placeTags));
     for (const { mesh, link } of flows.values()) {
       setStreamState(mesh, !active ? "normal" : related.has(endId(link.source)) ? "lit" : "dim");
     }
@@ -647,7 +670,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       m.color.set(lit ? LINE.lit.color : (cache.get(b)?.hue ?? THEME.muted));
       m.opacity = lit ? LINE.lit.opacity : active ? LINE.dim : style.opacity;
     }
-  }, [flows, lines, objects, cache, neighbors]);
+  }, [flows, lines, objects, cache, neighbors, markHovered, placeTags]);
   useEffect(refreshHighlight, [selectedId, refreshHighlight]);
 
   // A family takes its logo's colour as soon as the logo has loaded: provider ring and glow,
@@ -687,6 +710,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
         if (anim) anim.hovered = true;
       }
       hoveredRef.current = n;
+      markHovered(n?.id ?? null);
       if (containerRef.current) containerRef.current.style.cursor = n ? "pointer" : "grab";
       // Focus (sub-model names, everything else dimmed) only once the mouse stays on a node,
       // so sweeping across the map doesn't flash labels everywhere. Leaving drops it at once.
