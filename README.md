@@ -57,9 +57,10 @@ live-model-map/
   light roll in; provider streams are the main connections, model streams stay faint (5–15 %),
   provider → model and lineage lines are hairlines (7 % and 8 %). No relation is ever removed, only
   dimmed; nothing between models is made up.
-- **Focus**: hovering a node enlarges and brightens it, turns its direct relations' links
-  turquoise and dims everything else; clicking keeps that focus and opens its panel (model or
-  provider). Esc, a click in empty space or "Reset view" returns to the global view.
+- **Focus**: hovering a node shows its tag right away; staying on it for half a second names its
+  models, lights its links and dims everything else, so sweeping across the map stays calm.
+  Clicking keeps that focus and opens its panel (model or provider). Esc, a click in empty space or
+  "Reset view" returns to the global view.
 - **Look**: white on black, like a star chart. Each provider with a colourful logo gives its
   family that colour (NVIDIA green, Meta blue…), read from the logo in the browser; the others,
   the links' defaults and the core stay white. Rings mark models that need attention (degraded,

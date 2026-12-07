@@ -53,6 +53,8 @@ const BACKGROUND = THEME.background;
 /** Smallest network size (scene units) worth framing; below it the layout hasn't spread yet. */
 const MIN_FIT_EXTENT = 900;
 const MAX_PIXEL_RATIO = 1.25;
+/** How long the mouse must stay on a node before its sub-models are named and the rest dims. */
+const HOVER_DWELL_MS = 450;
 /** A press and release this close together (px) is a click, not a camera drag. */
 const CLICK_TOLERANCE = 6;
 /** Below this frame rate (measured over 2 s) the view steps its quality down. */
@@ -619,11 +621,14 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
   // Focus: the hovered node (or else the selected one) and its direct relations stay
   // bright, their links turn turquoise, everything else fades. Only material and
   // uniform changes: no React render, no graph re-processing.
+  /** The node the mouse has stayed on long enough to be focused (see onHover). */
+  const dwellRef = useRef<string | null>(null);
+  const dwellTimer = useRef<number | undefined>(undefined);
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
   const lines = useRef(new Map<string, { m: THREE.LineBasicMaterial; link: GLink }>()).current;
   const refreshHighlight = useCallback(() => {
-    const focusId = hoveredRef.current?.id ?? selectedRef.current;
+    const focusId = dwellRef.current ?? selectedRef.current;
     const active = !!focusId && focusId !== ENGINE_ID && cache.has(focusId);
     const related = new Set<string>(active ? [focusId!, ...(neighbors.get(focusId!) ?? [])] : []);
     for (const [id, group] of objects) {
@@ -683,10 +688,24 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       }
       hoveredRef.current = n;
       if (containerRef.current) containerRef.current.style.cursor = n ? "pointer" : "grab";
-      refreshHighlight();
+      // Focus (sub-model names, everything else dimmed) only once the mouse stays on a node,
+      // so sweeping across the map doesn't flash labels everywhere. Leaving drops it at once.
+      window.clearTimeout(dwellTimer.current);
+      if (dwellRef.current) {
+        dwellRef.current = null;
+        refreshHighlight();
+      }
+      if (n) {
+        dwellTimer.current = window.setTimeout(() => {
+          if (hoveredRef.current !== n) return;
+          dwellRef.current = n.id;
+          refreshHighlight();
+        }, HOVER_DWELL_MS);
+      }
     },
     [objects, refreshHighlight],
   );
+  useEffect(() => () => window.clearTimeout(dwellTimer.current), []);
 
   // Every callback handed to the graph keeps a stable identity: a new function on a
   // prop like nodeVal or linkColor makes the library re-process every node or link.
