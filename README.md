@@ -92,11 +92,12 @@ live-model-map/
 
 ### Sidebar and details panel
 
-- **To review**: security incidents, down and degraded models, and new models (last 3 days).
-  Clicking an item flies to the model; items leave the list on their own once the model is back
-  to normal.
-- **Feed**: every new model and every status or price change.
-- **Check-ups**: one line per check-up pass, with what changed.
+- **About**: a few plain sentences on what the map is and how to read it, then the key numbers
+  (models, companies, current issues) and when the data was last updated.
+- **Issues**: security incidents, down and degraded models. Clicking one flies to the model; it
+  leaves the list on its own once the model is back to normal.
+- **New**: models added in the last 3 days.
+- **History**: one line per check-up pass, with what changed.
 - Clicking a provider logo opens the provider panel (status, totals, its models, its streams lit
   up). Clicking a model shows its key numbers (only what our sources provide) and its reasoning scores.
 

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Snapshot } from "./api";
 import CheckupLog from "./components/CheckupLog";
-import EventFeed from "./components/EventFeed";
+import AboutCard from "./components/AboutCard";
 import FindingsCard from "./components/FindingsCard";
 import MethodPanel from "./components/MethodPanel";
 import ProviderPanel from "./components/ProviderPanel";
@@ -9,7 +9,7 @@ import SidePanel from "./components/SidePanel";
 import TodoList from "./components/TodoList";
 import { ago, ALERT_STATUSES, BADGE, NO_DATA, QUALITY_RAMP, STATUS, statusOf } from "./format";
 import type { Network3DHandle } from "./network3d/Network3D";
-import type { AIModel, Checkup, EvalSummary, ModelStatus, Providers, StreamEvent, TodoItem } from "./types";
+import type { AIModel, Checkup, EvalSummary, ModelStatus, Providers, TodoItem } from "./types";
 import { useLiveData } from "./useLiveData";
 import { probeWebGL, useReducedMotion } from "./useReducedMotion";
 
@@ -17,15 +17,14 @@ import { probeWebGL, useReducedMotion } from "./useReducedMotion";
 const Network3D = lazy(() => import("./network3d/Network3D"));
 
 const FLASH_MS = { new: 4000, updated: 1500 };
-type Tab = "todo" | "events" | "checkups";
+type Tab = "issues" | "new" | "history";
 
 export default function App() {
   const [models, setModels] = useState<Map<string, AIModel>>(new Map());
   const [providers, setProviders] = useState<Providers>({});
-  const [events, setEvents] = useState<StreamEvent[]>([]);
   const [checkups, setCheckups] = useState<Checkup[]>([]);
   const [todo, setTodo] = useState<TodoItem[]>([]);
-  const [tab, setTab] = useState<Tab>("todo");
+  const [tab, setTab] = useState<Tab>("issues");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [flashes, setFlashes] = useState<Record<string, "new" | "updated">>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -75,7 +74,6 @@ export default function App() {
         const next = s.graph.providers ?? {};
         return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
       });
-      setEvents(s.events);
       setCheckups(s.checkups);
       setTodo(s.todo.items);
       setEvaluation((prev) => (prev?.generated_at === s.evaluation?.generated_at ? prev : s.evaluation));
@@ -119,10 +117,13 @@ export default function App() {
   const lastCheckup = checkups[0];
   // Each pass should land every ~10 min; well past that, GitHub probably skipped or paused it.
   const stale = lastCheckup && Date.now() - new Date(lastCheckup.ts).getTime() > 40 * 60_000;
+  // The lists, split by what they mean: problems now, models just added, and the check-up log.
+  const issues = todo.filter((t) => t.kind !== "new_model");
+  const newModels = todo.filter((t) => t.kind === "new_model");
   const tabs: { id: Tab; label: string }[] = [
-    { id: "todo", label: "To review" },
-    { id: "events", label: "Feed" },
-    { id: "checkups", label: "Check-ups" },
+    { id: "issues", label: `Issues${issues.length ? ` ${issues.length}` : ""}` },
+    { id: "new", label: `New${newModels.length ? ` ${newModels.length}` : ""}` },
+    { id: "history", label: "History" },
   ];
 
   return (
@@ -132,15 +133,15 @@ export default function App() {
           className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-2 py-0.5 text-sm text-slate-300 sm:hidden"
           onClick={() => setSidebarOpen((v) => !v)}
           aria-expanded={sidebarOpen}
-          aria-label="Show To review, Feed and Check-ups"
+          aria-label="About this map, issues and new models"
         >
-          ☰ <span className="text-xs">To review{todo.length ? ` (${todo.length})` : ""}</span>
+          ☰ <span className="text-xs">About</span>
         </button>
         <h1 className="text-[19px] font-medium tracking-tight">
           Live Model Map
         </h1>
         <span className="hidden text-sm text-slate-500 md:inline">
-          {models.size} models · {Object.keys(providers).length} providers
+          {models.size} models · {Object.keys(providers).length} companies
         </span>
 
         <div className="ml-auto flex items-center gap-3">
@@ -181,8 +182,15 @@ export default function App() {
               ✕ Close
             </button>
           </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+          <AboutCard
+            models={models.size}
+            companies={Object.keys(providers).length}
+            issues={statusCounts.degraded + statusCounts.down + statusCounts.security_incident}
+            updated={lastCheckup ? ago(lastCheckup.ts) : null}
+          />
           {evaluation && <FindingsCard evaluation={evaluation} onOpenMethod={() => setMethodOpen(true)} />}
-          <div className="flex gap-1 border-b border-slate-800 p-2">
+          <div className="sticky top-0 z-10 flex gap-1 border-b border-slate-800 bg-panel p-2">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -195,10 +203,13 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="min-h-0 flex-1">
-            {tab === "todo" && <TodoList items={todo} onSelect={select} />}
-            {tab === "events" && <EventFeed events={events} onSelect={select} />}
-            {tab === "checkups" && <CheckupLog checkups={checkups} />}
+          <div>
+            {tab === "issues" && (
+              <TodoList items={issues} onSelect={select} empty="No issues right now: every model we can check is running." />
+            )}
+            {tab === "new" && <TodoList items={newModels} onSelect={select} empty="No new models in the last few days." />}
+            {tab === "history" && <CheckupLog checkups={checkups} />}
+          </div>
           </div>
         </nav>
 

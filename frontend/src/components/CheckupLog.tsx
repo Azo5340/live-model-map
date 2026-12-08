@@ -6,7 +6,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** One line per check-up: when, and what changed. */
 export default function CheckupLog({ checkups }: { checkups: Checkup[] }) {
   return (
-    <ul className="h-full space-y-0.5 overflow-y-auto px-2 py-3">
+    <ul className="space-y-0.5 px-2 py-3">
       {checkups.length === 0 && <li className="px-2 text-sm text-slate-400">No check-ups yet</li>}
       {checkups.map((c) => {
         const changes = [
