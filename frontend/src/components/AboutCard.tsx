@@ -17,19 +17,28 @@ export default function AboutCard({
   ];
   return (
     <section className="border-b border-white/10 p-4 text-[13px] leading-relaxed text-slate-300">
+      <h2 className="eyebrow mb-2">Project Overview</h2>
       <p>
-        I wanted one place to see the open AI models people actually use, and to know which ones work right now.
-      </p>
-      <p className="mt-2 text-slate-100">
-        It helps you choose a model: see which popular ones you can actually call today, spot well-rated models that
-        few people download, and notice when one goes down or gets a security warning.
+        I designed and developed this project to provide a centralized, real-time overview of the open AI model
+        ecosystem, making it easier to discover, compare, and monitor available models.
       </p>
       <p className="mt-2">
-        Every 15 minutes it checks Hugging Face (downloads, security scans), OpenRouter (availability, price) and
-        LMArena (ratings). Each dot is a model, grouped around its company's logo; a ring means it needs attention.
+        The platform helps users make more informed decisions by identifying popular and operational models,
+        uncovering high-performing yet underutilized alternatives, and highlighting service disruptions or potential
+        security risks.
       </p>
-      <p className="mt-2 text-slate-400">
-        It's a personal project, built in the open. The data is real, but not everything is measured yet.
+      <p className="mt-2">
+        Data is automatically collected every 15 minutes from three major sources: Hugging Face for download
+        statistics and security scans, OpenRouter for availability and pricing, and LMArena for performance ratings.
+      </p>
+      <p className="mt-2">
+        The interactive visualization represents each model as a dot, organized around its provider’s logo. A visual
+        ring highlights models that require particular attention.
+      </p>
+      <p className="mt-2">
+        Developed independently and in the open, this project explores the intersection of artificial intelligence,
+        data visualization, and real-time monitoring. While it relies on real-world data, its analytical coverage
+        continues to evolve.
       </p>
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
