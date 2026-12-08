@@ -4,7 +4,7 @@ import ForceGraph3D, { type ForceGraphMethods } from "react-force-graph-3d";
 import * as THREE from "three";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { ALERT_STATUSES, fmt, CORE, isUnderrated, NO_DATA, pct, qualityColor, STATUS, THEME, underratedThreshold } from "../format";
+import { ALERT_STATUSES, fmt, CORE, isUnderrated, NO_DATA, pct, qualityColor, STATUS, THEME } from "../format";
 import type { AIModel, EvalSummary, ModelEval, Providers } from "../types";
 import { buildGraph, ENGINE_ID, ENGINE_RADIUS, structureKey, type GLink, type GNode } from "./graphData";
 import {
@@ -144,7 +144,7 @@ const LINE = {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-type QualityTip = { models: Record<string, ModelEval>; threshold: number } | null;
+type QualityTip = { models: Record<string, ModelEval> } | null;
 
 /** Hover tag: the name, and underneath only the key facts. */
 const tag = (name: string, hue: string, lines: string[], extra = "") =>
@@ -154,13 +154,14 @@ const tag = (name: string, hue: string, lines: string[], extra = "") =>
   `</div>`;
 
 /** In the quality view, what the evaluation measured for a model. */
-function qualityLine(e: ModelEval | undefined, threshold: number): string {
+function qualityLine(e: ModelEval | undefined): string {
   if (!e?.quality) return "Reasoning not tested yet";
   if (!e.known) return "Reasoning: LMArena only";
   const parts = [`Known ${pct(e.known.k / e.known.n)}`];
   if (e.modified) parts.push(`new numbers ${pct(e.modified.k / e.modified.n)}`);
+  if (e.harder) parts.push(`harder ${pct(e.harder.k / e.harder.n)}`);
   if (e.memorises) parts.push("drops on new numbers");
-  else if (isUnderrated(e, threshold)) parts.push("underrated");
+  else if (isUnderrated(e)) parts.push("underrated");
   return parts.join(" · ");
 }
 
@@ -205,7 +206,7 @@ function tooltip(n: GNode, quality: QualityTip, familyOf: (provider: string) => 
   }
   const m = n.model!;
   const lines = [`${escapeHtml(m.provider)} · ${fmt(m.usage.download_count_24h)} downloads/day`];
-  if (quality) lines.push(escapeHtml(qualityLine(quality.models[m.id], quality.threshold)));
+  if (quality) lines.push(escapeHtml(qualityLine(quality.models[m.id])));
   else {
     const alert = alertLine(n.status);
     if (alert) lines.push(alert);
@@ -301,7 +302,6 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
     const values = quality ? Object.values(quality).flatMap((e) => (e.quality ? [e.quality.value] : [])) : [];
     const min = Math.min(...values);
     const max = Math.max(...values);
-    const threshold = quality ? underratedThreshold(quality) : Infinity;
     for (const n of cache.values()) {
       if (n.kind !== "model") continue;
       const anim = objects.get(n.id)?.userData.anim as NodeAnim | undefined;
@@ -313,7 +313,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
       }
       const e = quality[n.id];
       setTint(anim, e?.quality ? qualityColor(e.quality.value, min, max) : NO_DATA);
-      setBadge(pool, anim, e?.memorises ? "memorises" : isUnderrated(e, threshold) ? "underrated" : null);
+      setBadge(pool, anim, e?.memorises ? "memorises" : isUnderrated(e) ? "underrated" : null);
     }
   }, [colorMode, evaluation, models, cache, objects, pool]);
 
@@ -321,7 +321,7 @@ const Network3D = forwardRef<Network3DHandle, Props>(function Network3D(
   const qualityTipRef = useRef<QualityTip>(null);
   qualityTipRef.current =
     colorMode === "quality" && evaluation
-      ? { models: evaluation.models, threshold: underratedThreshold(evaluation.models) }
+      ? { models: evaluation.models }
       : null;
   const familyOf = useCallback(
     (provider: string) =>

@@ -72,8 +72,8 @@ finding, something like:
    58–80 %", and the map says so.
 2. **Is the gap between two models real?** Both answered the same problems, so I can check whether
    the difference is real or just luck. If it's luck, the map says "tied".
-3. **Popularity vs quality.** First, does the download ranking match the quality ranking? Then, an
-   "underrated" score: how much better a model is than its downloads would suggest.
+3. **Popularity vs quality.** First, does the download ranking match the quality ranking? Then,
+   "underrated" models: ones that clearly beat a model downloaded at least 10× more.
 4. **Claimed vs measured.** The gap between what authors publish and what I get, model by model and
    author by author.
 5. **One quality scale.** My results and LMArena's ratings combined into a single score (Bradley-Terry,
@@ -136,7 +136,7 @@ Before adding anything, the map's own data has to be solid:
   as a win. That puts my results on the same scale as LMArena's, using the models that have both. If
   fewer than 5 models have both, I show the two scales side by side and explain why.
 - Popularity vs quality: how closely the two rankings match, with a margin of error, plus the
-  "underrated" score.
+  "underrated" badge.
 - Claimed vs measured only shows when a model page reports a GSM8K score. That may be only a few
   models, and the explanation page will say how many.
 - The headline sentence is written from the numbers, and only if the numbers back it up.
@@ -163,3 +163,27 @@ Before adding anything, the map's own data has to be solid:
 - How many problems per set (60 to start, adjusted to the budget).
 - Colours and the layout of the new panel.
 - Whether to use step 6 of the maths, depending on what the first run costs.
+
+## Update after the first run (8 December 2026)
+
+14 models, 1,343 answers, 0.69 $. What it showed, and what changed:
+
+- **The paired problems are too easy.** 13 of the 14 models got 93–100 % of the originals right, so
+  every model was statistically tied with 12 others, and the download/quality correlation could not
+  be pinned down (ρ = 0.17, 95 % CI −0.39 to 0.63). As planned above, each model now also gets 100
+  harder versions (50 from GSM-Symbolic P1, one extra step; 50 from P2, two extra steps), asked
+  once each. They count in the quality ranking and the "tied" test, never in the "remembering"
+  test, which still compares the original and renumbered versions only.
+- **"Underrated" was too loose.** It meant "well above the line fitted through downloads", and it
+  flagged a model with 2 more right answers out of 120 than its neighbours. It now needs a clear
+  win over a model downloaded at least 10× more, on the same problems: exact McNemar test, with the
+  0.05 threshold divided by the number of such pairs (Bonferroni). The headline's first rule uses
+  the same test.
+- **The headline overstated a non-result.** "Downloads barely predict reasoning" was written when
+  the interval included zero; it now says "No clear link … yet", and only calls a link when the
+  interval excludes zero.
+- **One error dropped a model for the whole run** (5 of 14 stopped early). Failed calls are now
+  retried with a pause; a model waits for the next run only after 3 failures in a row. Eight models
+  are asked at once, so all 30 fit in the 4-hour window; the budget check sets aside the worst-case
+  cost of every call in flight.
+

@@ -1,33 +1,40 @@
 import json
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
 from eval_problems import Problem  # noqa: E402
-from eval_runner import ClientError, FakeClient, load_answers, run, spent_so_far  # noqa: E402
+from eval_runner import MAX_FAILURES, ClientError, FakeClient, load_answers, run, spent_so_far  # noqa: E402
 
 PROBLEMS = [Problem(f"{i}:0", f"K{i}?", float(i), f"M{i}?", float(i + 100)) for i in range(5)]
+QUESTIONS = [q for p in PROBLEMS for q in p.questions()]
+NO_PAUSE = {"pause": lambda seconds: None}
 # worst case per call = 1e-6 * 600 + 7.35e-6 * 4000 + 0 (request fee) = 0.0300
 PRICE = {"or/a": (1e-6, 7.35e-6, 0.0), "or/b": (1e-6, 7.35e-6, 0.0)}
 
 
 def todo(models=("a",), problems=PROBLEMS, variants=("known", "modified")):
-    return [(m, f"or/{m}", p, v) for m in models for p in problems for v in variants]
+    return [(m, f"or/{m}", q) for m in models for p in problems for q in p.questions() if q.variant in variants]
 
 
 class ScriptedClient:
     """Answers correctly, with a fixed reply shape chosen per test."""
 
-    def __init__(self, cost=0.001, finish="stop", text="Answer: {a}", fail_for=(), error=None):
+    def __init__(self, cost=0.001, finish="stop", text="Answer: {a}", fail_for=(), error=None, fail_first=0):
         self.cost, self.finish, self.text, self.fail_for, self.calls = cost, finish, text, fail_for, 0
         self.error = error or ClientError("HTTP 429")
+        self.fail_first = fail_first  # the first n calls fail, whatever the model
+        self.lock = threading.Lock()
 
     def ask(self, openrouter_id, prompt):
-        self.calls += 1
-        if openrouter_id in self.fail_for:
+        with self.lock:
+            self.calls += 1
+            calls = self.calls
+        if openrouter_id in self.fail_for or calls <= self.fail_first:
             raise self.error
         return {"text": self.text, "finish_reason": self.finish, "cost": self.cost,
                 "prompt_tokens": 100, "completion_tokens": 200}
@@ -49,7 +56,7 @@ class RunTest(unittest.TestCase):
         self.assertAlmostEqual(spent, 0.09)
 
     def test_resume_skips_done(self):
-        run(FakeClient(1.0, 1.0, 0, PROBLEMS), todo(), self.path, budget=10, spent=0.0, price=PRICE)
+        run(FakeClient(1.0, 1.0, 0, QUESTIONS), todo(), self.path, budget=10, spent=0.0, price=PRICE)
         client = ScriptedClient()
         run(client, todo(), self.path, budget=10, spent=0.0, price=PRICE)
         keys = [(a["model_id"], a["pid"], a["variant"]) for a in load_answers(self.path)]
@@ -65,11 +72,36 @@ class RunTest(unittest.TestCase):
 
     def test_client_error_skips_model_keeps_others(self):
         client = ScriptedClient(fail_for=("or/a",))
-        run(client, todo(models=("a", "b")), self.path, budget=10, spent=0.0, price=PRICE)
+        run(client, todo(models=("a", "b")), self.path, budget=10, spent=0.0, price=PRICE, **NO_PAUSE)
         answers = load_answers(self.path)
         self.assertEqual({a["model_id"] for a in answers}, {"b"})
         self.assertEqual(len(answers), 10)
-        self.assertEqual(client.calls, 11)  # one failed call for "a", then "a" is skipped
+        self.assertEqual(client.calls, MAX_FAILURES + 10)  # "a" is tried MAX_FAILURES times, then left
+
+    def test_passing_error_is_retried(self):
+        # One failed call (a rate limit, a timeout) no longer drops the model for the whole run.
+        pauses = []
+        client = ScriptedClient(fail_first=1)
+        run(client, todo(), self.path, budget=10, spent=0.0, price=PRICE, pause=pauses.append)
+        self.assertEqual(len(load_answers(self.path)), 10)
+        self.assertEqual(client.calls, 11)
+        self.assertEqual(len(pauses), 1)
+
+    def test_parallel_models_all_answered_once(self):
+        client = ScriptedClient()
+        run(client, todo(models=("a", "b", "c", "d")), self.path, budget=10, spent=0.0,
+            price={f"or/{m}": PRICE["or/a"] for m in "abcd"}, workers=4)
+        keys = [(a["model_id"], a["pid"], a["variant"]) for a in load_answers(self.path)]
+        self.assertEqual(len(keys), 40)
+        self.assertEqual(len(set(keys)), 40)
+
+    def test_parallel_calls_keep_the_budget(self):
+        # Each call may cost 0.03: with 4 models at once, the 4th call must not start (0.12 > 0.1).
+        client = ScriptedClient(cost=0.03)
+        spent = run(client, todo(models=("a", "b", "c", "d")), self.path, budget=0.1, spent=0.0,
+                    price={f"or/{m}": PRICE["or/a"] for m in "abcd"}, workers=4)
+        self.assertEqual(client.calls, 3)
+        self.assertLessEqual(spent, 0.1)
 
     def test_truncated_reply_is_wrong(self):
         client = ScriptedClient(finish="length", text="Let me think step by step about")
@@ -78,7 +110,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual((answer["correct"], answer["truncated"], answer["extracted"]), (False, True, None))
 
     def test_fake_client_grades_against_gold(self):
-        run(FakeClient(1.0, 0.0, 0, PROBLEMS), todo(), self.path, budget=10, spent=0.0, price=PRICE)
+        run(FakeClient(1.0, 0.0, 0, QUESTIONS), todo(), self.path, budget=10, spent=0.0, price=PRICE)
         by_variant = {}
         for a in load_answers(self.path):
             by_variant.setdefault(a["variant"], []).append(a["correct"])
@@ -100,7 +132,7 @@ class RunTest(unittest.TestCase):
 
     def test_unexpected_error_skips_model_keeps_others(self):
         client = ScriptedClient(fail_for=("or/a",), error=ConnectionResetError("reset"))
-        run(client, todo(models=("a", "b")), self.path, budget=10, spent=0.0, price=PRICE)
+        run(client, todo(models=("a", "b")), self.path, budget=10, spent=0.0, price=PRICE, **NO_PAUSE)
         self.assertEqual({a["model_id"] for a in load_answers(self.path)}, {"b"})
 
     def test_deadline_stops_the_run(self):

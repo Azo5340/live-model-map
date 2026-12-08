@@ -121,12 +121,16 @@ export interface EvalScore {
 export interface ModelEval {
   known: EvalScore | null;
   modified: EvalScore | null;
+  /** Harder versions with one or two extra steps (GSM-Symbolic P1 and P2). */
+  harder?: EvalScore | null;
   drop: { mean: number; lo: number; hi: number } | null;
   memorises: boolean;
   truncated: number;
   claimed_gsm8k: number | null;
   quality: { value: number; lo: number | null; hi: number | null; source: "both" | "measured" | "arena" } | null;
-  underrated: number | null;
+  /** Clearly out-reasons a model downloaded at least 10× more (the models are listed in `beats`). */
+  underrated: boolean;
+  beats?: string[];
   tied_with: string[];
   downloads: number;
 }
@@ -136,6 +140,8 @@ export interface EvalSummary {
   budget_usd: number;
   spent_usd: number;
   problems: number;
+  /** Harder problems asked (P1 and P2 together). */
+  harder?: number;
   scale: "arena" | "separate";
   popularity: { spearman: number; lo: number; hi: number; n: number } | null;
   headline: string | null;

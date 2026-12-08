@@ -4,8 +4,9 @@
     python pipeline/evaluate.py --models-url ... --dry-run --top 5     # fake model, spends nothing
 
 1. Picks the most downloaded map models that OpenRouter serves.
-2. Asks each one the paired problems it hasn't answered yet, stopping before
-   the budget could be crossed (EVAL_BUDGET_USD, default 10 $).
+2. Asks each one the paired problems, then the harder versions, it hasn't
+   answered yet, several models at a time, stopping before the budget could
+   be crossed (EVAL_BUDGET_USD, default 10 $).
 3. Appends every raw answer to answers.jsonl and rewrites eval.json.
 """
 
@@ -21,7 +22,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval_problems import load_problems
+from eval_problems import load_harder, load_problems
 from eval_runner import SSL_CONTEXT, FakeClient, OpenRouterClient, load_answers, run, spent_so_far
 from eval_summary import summarize
 
@@ -101,6 +102,7 @@ def main(argv: list[str] | None = None) -> Path:
     parser.add_argument("--top", type=int, default=30, help="how many of the most downloaded served models")
     parser.add_argument("--dry-run", action="store_true", help="use a fake model; spends nothing")
     parser.add_argument("--deadline-minutes", type=float, help="stop asking after this long, so the job can save")
+    parser.add_argument("--workers", type=int, default=8, help="models asked at the same time")
     args = parser.parse_args(argv)
 
     out = Path(args.out) if args.out else (Path(tempfile.mkdtemp()) if args.dry_run else Path("eval"))
@@ -111,9 +113,10 @@ def main(argv: list[str] | None = None) -> Path:
     served.sort(key=lambda n: -((n.get("usage") or {}).get("download_count_24h") or 0))
     candidates = served[: args.top]
 
-    problems = load_problems()
+    # Paired problems first (they test for remembered answers), then the harder versions.
+    questions = [q for p in load_problems() for q in p.questions()] + load_harder()
     if args.dry_run:
-        client = FakeClient(0.9, 0.75, 0, problems)
+        client = FakeClient(0.9, 0.75, 0, questions)
     else:
         key = os.environ.get("OPENROUTER_API_KEY", "").strip()
         if not key:
@@ -125,11 +128,8 @@ def main(argv: list[str] | None = None) -> Path:
     if not args.dry_run:
         client = OpenRouterClient(key, price)
     deadline = time.monotonic() + 60 * args.deadline_minutes if args.deadline_minutes else None
-    todo = [
-        (n["id"], catalogue[n["id"].lower()]["openrouter_id"], p, variant)
-        for n in candidates for p in problems for variant in ("known", "modified")
-    ]
-    spent = run(client, todo, answers_path, budget, spent, price, deadline=deadline)
+    todo = [(n["id"], catalogue[n["id"].lower()]["openrouter_id"], q) for n in candidates for q in questions]
+    spent = run(client, todo, answers_path, budget, spent, price, deadline=deadline, workers=args.workers)
 
     answers = load_answers(answers_path)
     evaluated = sorted({a["model_id"] for a in answers})

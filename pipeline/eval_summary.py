@@ -1,22 +1,25 @@
 """Turns raw answers into the numbers the site shows (eval.json).
 
 Only claims the statistics support are made: "remembers answers" needs a drop
-that is clearly more than chance, "tied" means the gap could be luck, and the
-headline is only written when one of its rules actually holds.
+that is clearly more than chance, "tied" means the gap could be luck,
+"underrated" needs a clear win over a model downloaded 10x more, and the
+headline is only written when one of its rules actually holds. Both "remembers"
+and "underrated" tighten their threshold for the number of tests made
+(Bonferroni), so testing many models doesn't produce flags by luck.
 """
 
-import math
 import random
 
-from eval_stats import (
-    bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, ols_residuals, paired_bootstrap_diff, spearman,
-    wilson,
-)
+from eval_stats import bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, paired_bootstrap_diff, spearman, wilson
 
 MIN_FOR_MEMORISES = 30  # answers per set before a drop can be called
 MIN_ARENA_OVERLAP = 5  # models with both scores before putting them on one scale
 MIN_ARENA_AGREEMENT = 0.5  # rank correlation between the two scales needed to merge them
 MIN_FOR_POPULARITY = 10  # models with a quality score before correlating with downloads
+MIN_SHARED_FOR_BEATS = 30  # problems both models answered before one can clearly beat the other
+DOWNLOAD_GAP = 10  # "underrated": clearly beats a model with at least this many times its downloads
+PAIRED = ("known", "modified")
+HARDER = ("p1", "p2")
 QUALITY_RESAMPLES = 200
 
 
@@ -85,6 +88,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
     for mid, rows in by_model.items():
         known = [a for a in rows if a["variant"] == "known"]
         modified = [a for a in rows if a["variant"] == "modified"]
+        harder = [a for a in rows if a["variant"] in HARDER]
         k_by, m_by = {a["pid"]: a["correct"] for a in known}, {a["pid"]: a["correct"] for a in modified}
         paired = sorted(k_by.keys() & m_by.keys())
         drop = None
@@ -98,12 +102,14 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         entries[mid] = {
             "known": _score(known),
             "modified": _score(modified),
+            "harder": _score(harder) if harder else None,
             "drop": drop,
             "memorises": clear_drop and len(known) >= MIN_FOR_MEMORISES and len(modified) >= MIN_FOR_MEMORISES,
             "truncated": sum(bool(a.get("truncated")) for a in rows),
             "claimed_gsm8k": claimed.get(mid),
             "quality": None,
-            "underrated": None,
+            "underrated": False,
+            "beats": [],
             "tied_with": [],
             "downloads": downloads.get(mid, 0),
         }
@@ -120,6 +126,25 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
             if mcnemar_p(ab, ba) >= 0.05:
                 entries[a]["tied_with"].append(b)
                 entries[b]["tied_with"].append(a)
+
+    # Underrated = clearly out-reasons a model downloaded at least 10x more, on the same problems.
+    # Every such pair is one test, so the threshold is divided by their number (Bonferroni).
+    contests = []
+    for a in measured:
+        for b in measured:
+            if a == b or entries[b]["downloads"] < DOWNLOAD_GAP * max(1, entries[a]["downloads"]):
+                continue
+            shared = correct[a].keys() & correct[b].keys()
+            if len(shared) < MIN_SHARED_FOR_BEATS:
+                continue
+            ab = sum(correct[a][i] and not correct[b][i] for i in shared)
+            ba = sum(correct[b][i] and not correct[a][i] for i in shared)
+            contests.append((a, b, ab, ba))
+    beats_alpha = 0.05 / max(1, len(contests))
+    for a, b, ab, ba in contests:
+        if ab > ba and mcnemar_p(ab, ba) < beats_alpha:
+            entries[a]["beats"].append(b)
+            entries[a]["underrated"] = True
 
     # One quality scale: Bradley-Terry on our answers, mapped onto LMArena when enough models have both.
     bt = _measured_quality(correct)
@@ -143,8 +168,9 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         for mid, rating in arena.items():
             if mid not in entries:
                 entries[mid] = {
-                    "known": None, "modified": None, "drop": None, "memorises": False, "truncated": 0,
-                    "claimed_gsm8k": claimed.get(mid), "underrated": None, "tied_with": [],
+                    "known": None, "modified": None, "harder": None, "drop": None, "memorises": False,
+                    "truncated": 0, "claimed_gsm8k": claimed.get(mid), "underrated": False, "beats": [],
+                    "tied_with": [],
                     "downloads": downloads.get(mid, 0),
                     "quality": {"value": rating, "lo": None, "hi": None, "source": "arena"},
                 }
@@ -153,11 +179,6 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
             entries[mid]["quality"] = {"value": v, "lo": lo, "hi": hi, "source": "measured"}
 
     rated = [m for m, e in entries.items() if e["quality"]]
-    if len(rated) >= 3:
-        x = [math.log10(entries[m]["downloads"] + 1) for m in rated]
-        for m, r in zip(rated, ols_residuals(x, [entries[m]["quality"]["value"] for m in rated])):
-            entries[m]["underrated"] = r
-
     popularity = None
     if len(rated) >= MIN_FOR_POPULARITY:
         rho, lo, hi = bootstrap_spearman([entries[m]["downloads"] for m in rated],
@@ -168,7 +189,8 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         "generated_at": now,
         "budget_usd": budget,
         "spent_usd": round(sum(a.get("cost") or 0 for a in answers), 6),
-        "problems": len({a["pid"] for a in answers}),
+        "problems": len({a["pid"] for a in answers if a["variant"] in PAIRED}),
+        "harder": len({(a["pid"], a["variant"]) for a in answers if a["variant"] in HARDER}),
         "scale": scale,
         "popularity": popularity,
         "names": {mid: nodes[mid]["name"] for mid in entries if mid in nodes},
@@ -182,24 +204,11 @@ def headline(summary: dict) -> str | None:
     models = summary.get("models") or {}
     names = summary.get("names") or {}
 
-    # 1. Popular models beaten, beyond doubt, by a model with 10x fewer downloads.
-    #    Only models with full answer sets on both sides: a few lucky answers prove nothing.
-    def enough(e: dict) -> bool:
-        return all((e.get(s) or {}).get("n", 0) >= MIN_FOR_MEMORISES for s in ("known", "modified"))
-
-    rated = {
-        m: e for m, e in models.items()
-        if e.get("quality") and e["quality"].get("lo") is not None and enough(e)
-    }
-    beaten = [
-        m for m, e in rated.items()
-        if any(
-            o["downloads"] * 10 <= e["downloads"] and o["quality"]["lo"] > e["quality"]["hi"]
-            for other, o in rated.items() if other != m
-        )
-    ]
+    # 1. Popular models clearly out-reasoned by a model with 10x fewer downloads (see "beats").
+    beaten = {b for e in models.values() for b in e.get("beats") or []}
     if beaten:
-        return (f"{len(beaten)} of the {len(rated)} most downloaded models reason worse than "
+        tested = sum(1 for e in models.values() if e.get("known"))
+        return (f"{len(beaten)} of the {tested} most downloaded models tested reason worse than "
                 f"a model with 10× fewer downloads.")
 
     # 2. The clearest case of remembering answers.
@@ -208,8 +217,13 @@ def headline(summary: dict) -> str | None:
         mean, m = max(remembering)
         return f"{names.get(m, m)} drops {round(100 * mean)} points when only the numbers change."
 
-    # 3. Downloads and quality barely related.
+    # 3. How downloads and quality relate: only called a link when the interval excludes zero.
     p = summary.get("popularity")
-    if p and p["lo"] <= 0 <= p["hi"]:
-        return f"Downloads barely predict reasoning (ρ = {p['spearman']:.2f}, 95% CI {p['lo']:.2f} to {p['hi']:.2f})."
-    return None
+    if not p:
+        return None
+    rho = f"ρ = {p['spearman']:.2f}, 95% CI {p['lo']:.2f} to {p['hi']:.2f}, {p['n']} models"
+    if p["lo"] > 0:
+        return f"More downloaded models do reason better ({rho})."
+    if p["hi"] < 0:
+        return f"Less downloaded models reason better ({rho})."
+    return f"No clear link between downloads and reasoning yet ({rho})."

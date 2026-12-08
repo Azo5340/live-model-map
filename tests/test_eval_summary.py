@@ -115,6 +115,46 @@ class SummaryTest(unittest.TestCase):
     def test_spent_is_summed(self):
         self.assertAlmostEqual(self.summary(answers_for("a", 1, 1), [node("a", 1)])["spent_usd"], 0.12)
 
+    def test_underrated_needs_a_clear_win_over_a_10x_more_downloaded_model(self):
+        s = self.summary(answers_for("small", 60, 60) + answers_for("big", 30, 30),
+                         [node("small", 100), node("big", 10_000)])
+        self.assertEqual(s["models"]["small"]["beats"], ["big"])
+        self.assertTrue(s["models"]["small"]["underrated"])
+        self.assertFalse(s["models"]["big"]["underrated"])
+
+    def test_a_couple_more_right_answers_is_not_underrated(self):
+        # 117 vs 115 right out of 120: the first evaluation's "underrated" badge rested on a gap like this.
+        s = self.summary(answers_for("small", 59, 58) + answers_for("big", 58, 57),
+                         [node("small", 100), node("big", 10_000)])
+        self.assertFalse(s["models"]["small"]["underrated"])
+
+    def test_underrated_only_against_10x_the_downloads(self):
+        s = self.summary(answers_for("small", 60, 60) + answers_for("big", 30, 30),
+                         [node("small", 1000), node("big", 5000)])
+        self.assertFalse(s["models"]["small"]["underrated"])
+
+    def test_underrated_needs_enough_shared_problems(self):
+        s = self.summary(answers_for("small", 10, 10, n=10) + answers_for("big", 0, 0, n=10),
+                         [node("small", 100), node("big", 10_000)])
+        self.assertFalse(s["models"]["small"]["underrated"])
+
+    def test_harder_versions_scored_apart(self):
+        harder = [{"model_id": "a", "pid": f"{i}:0", "variant": "p2", "correct": i < 20, "truncated": False,
+                   "cost": 0.001} for i in range(40)]
+        s = self.summary(answers_for("a", 55, 54) + harder, [node("a", 1)])
+        a = s["models"]["a"]
+        self.assertEqual((a["known"]["n"], a["harder"]["k"], a["harder"]["n"]), (60, 20, 40))
+        self.assertEqual((s["problems"], s["harder"]), (60, 40))
+        self.assertFalse(a["memorises"])  # harder versions never count as "new numbers"
+
+    def test_harder_versions_separate_models_tied_on_easy_ones(self):
+        easy = answers_for("a", 58, 58) + answers_for("b", 58, 58)
+        hard = [{"model_id": m, "pid": f"{i}:0", "variant": "p2", "correct": i < k, "truncated": False,
+                 "cost": 0.001} for m, k in (("a", 45), ("b", 15)) for i in range(50)]
+        s = self.summary(easy + hard, [node("a", 1), node("b", 2)])
+        self.assertEqual(s["models"]["a"]["tied_with"], [])
+        self.assertGreater(s["models"]["a"]["quality"]["lo"], s["models"]["b"]["quality"]["hi"])
+
 
 FULL = {"known": {"k": 40, "n": 60, "lo": 0.5, "hi": 0.8}, "modified": {"k": 40, "n": 60, "lo": 0.5, "hi": 0.8},
         "memorises": False, "drop": None}
@@ -125,31 +165,25 @@ class HeadlineTest(unittest.TestCase):
         self.assertIsNone(headline({"models": {}, "popularity": None}))
 
     def test_headline_rule_1_text(self):
-        q = lambda v, lo, hi: {"value": v, "lo": lo, "hi": hi, "source": "measured"}  # noqa: E731
         summary = {
             "popularity": None,
             "models": {
-                "big": {"downloads": 10000, "quality": q(900, 850, 950), **FULL},
-                "mid": {"downloads": 5000, "quality": q(1000, 960, 1040), **FULL},
-                "small": {"downloads": 500, "quality": q(1100, 1060, 1140), **FULL},
+                "big": {"downloads": 10000, "beats": [], **FULL},
+                "mid": {"downloads": 5000, "beats": [], **FULL},
+                "small": {"downloads": 500, "beats": ["big", "mid"], **FULL},
             },
         }
         self.assertEqual(
             headline(summary),
-            "2 of the 3 most downloaded models reason worse than a model with 10× fewer downloads.",
+            "2 of the 3 most downloaded models tested reason worse than a model with 10× fewer downloads.",
         )
 
-    def test_headline_ignores_models_with_few_answers(self):
-        q = lambda v, lo, hi: {"value": v, "lo": lo, "hi": hi, "source": "measured"}  # noqa: E731
-        full = {"k": 40, "n": 60, "lo": 0.5, "hi": 0.8}
-        few = {"k": 1, "n": 3, "lo": 0.1, "hi": 0.8}
-        summary = {"popularity": None, "models": {
-            "big": {"downloads": 10000, "quality": q(900, 850, 950), "known": few, "modified": few,
-                    "memorises": False, "drop": None},
-            "small": {"downloads": 500, "quality": q(1100, 1060, 1140), "known": full, "modified": full,
-                      "memorises": False, "drop": None},
-        }}
-        self.assertIsNone(headline(summary))
+    def test_headline_rule_1_from_real_answers(self):
+        s = summarize(answers_for("small", 60, 60) + answers_for("big", 30, 30),
+                      [node("small", 100), node("big", 10_000)], {}, "2026-11-24T00:00:00Z")
+        self.assertEqual(
+            s["headline"], "1 of the 2 most downloaded models tested reason worse than a model with 10× fewer downloads."
+        )
 
     def test_headline_rule_2_text(self):
         summary = {"popularity": None, "names": {"a": "Model A"}, "models": {
@@ -160,7 +194,14 @@ class HeadlineTest(unittest.TestCase):
     def test_headline_rule_3_text(self):
         summary = {"models": {}, "popularity": {"spearman": 0.12, "lo": -0.2, "hi": 0.41, "n": 30}}
         self.assertEqual(
-            headline(summary), "Downloads barely predict reasoning (ρ = 0.12, 95% CI -0.20 to 0.41)."
+            headline(summary),
+            "No clear link between downloads and reasoning yet (ρ = 0.12, 95% CI -0.20 to 0.41, 30 models).",
+        )
+
+    def test_headline_clear_link(self):
+        summary = {"models": {}, "popularity": {"spearman": 0.62, "lo": 0.31, "hi": 0.82, "n": 30}}
+        self.assertEqual(
+            headline(summary), "More downloaded models do reason better (ρ = 0.62, 95% CI 0.31 to 0.82, 30 models)."
         )
 
 

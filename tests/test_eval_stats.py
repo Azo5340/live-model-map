@@ -4,9 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
-from eval_stats import (  # noqa: E402
-    bootstrap_spearman, mcnemar_p, ols_residuals, paired_bootstrap_diff, spearman, wilson,
-)
+from eval_stats import bootstrap_spearman, mcnemar_p, paired_bootstrap_diff, spearman, wilson  # noqa: E402
 
 
 class BasicStatsTest(unittest.TestCase):
@@ -45,9 +43,6 @@ class BasicStatsTest(unittest.TestCase):
         y = [v + (3 if v % 2 else -3) for v in x]
         rho, lo, hi = bootstrap_spearman(x, y)
         self.assertTrue(lo <= rho <= hi)
-
-    def test_ols_residuals_on_a_line(self):
-        self.assertTrue(all(abs(r) < 1e-9 for r in ols_residuals([1, 2, 3], [2, 4, 6])))
 
 
 if __name__ == "__main__":

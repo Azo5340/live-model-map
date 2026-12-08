@@ -37,13 +37,18 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
         </header>
         <p>
           The question: do the models people download most actually reason better? Each day, the most downloaded
-          open models that OpenRouter serves get {evaluation.problems} maths word problems, twice.
+          open models that OpenRouter serves get {evaluation.problems} maths word problems, twice
+          {evaluation.harder ? `, then ${evaluation.harder} harder ones` : ""}.
         </p>
         <h3 className="mt-4 font-medium text-slate-100">The problems</h3>
         <p>
           A fixed sample from GSM8K, a well-known set of word problems, and the same problems with the names and
           numbers changed (Apple's GSM-Symbolic). A model that does clearly worse on the second version may have seen
           the original problems during training (or just finds the new numbers harder).
+        </p>
+        <p className="mt-2">
+          Most recent models get over 90% of those right, so they can't be told apart on them. The harder versions
+          (GSM-Symbolic P1 and P2) add one or two steps to each problem; they are what separates the models.
         </p>
         <h3 className="mt-4 font-medium text-slate-100">How models are asked</h3>
         <p>
@@ -66,7 +71,10 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
             The combined score puts these results and LMArena ratings on one scale (Bradley-Terry, the maths LMArena
             uses){evaluation.scale === "separate" ? "; for now too few models have both, or the two rankings don't agree well enough, so the scales are kept apart" : ""}.
           </li>
-          <li>"Underrated" means scoring well above what the model's downloads would suggest.</li>
+          <li>
+            "Underrated" means clearly beating, on the same problems, a model downloaded at least 10× more (McNemar
+            test, threshold tightened for the number of pairs compared).
+          </li>
           <li>
             ρ tells how closely the download ranking matches the quality ranking (1 = same order, 0 = unrelated)
             {evaluation.popularity
@@ -84,7 +92,7 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
         <h3 className="mt-4 font-medium text-slate-100">Budget</h3>
         <p>
           A one-time budget of ${evaluation.budget_usd.toFixed(2)}; ${evaluation.spent_usd.toFixed(2)} spent so far.
-          Models already tested are never asked again.
+          A model is never asked the same question twice.
         </p>
         <p className="mt-4">
           Every answer's score is public (reply texts aren't published: they often restate the licensed problems):{" "}

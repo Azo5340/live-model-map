@@ -109,12 +109,6 @@ def fit_linear(x: list[float], y: list[float]) -> tuple[float, float]:
     return slope, my - slope * mx
 
 
-def ols_residuals(x: list[float], y: list[float]) -> list[float]:
-    """How far each point sits above (+) or below (-) the best-fit line."""
-    slope, intercept = fit_linear(x, y)
-    return [b - (slope * a + intercept) for a, b in zip(x, y)]
-
-
 def bradley_terry(wins: dict[tuple[str, str], int], iters: int = 500) -> dict[str, float]:
     """Strength of each model from head-to-head wins, on an Elo-like scale centred on 0.
 

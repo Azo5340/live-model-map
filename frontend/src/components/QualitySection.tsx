@@ -1,4 +1,4 @@
-import { BADGE, fmt, isUnderrated, pct, underratedThreshold } from "../format";
+import { BADGE, fmt, isUnderrated, pct } from "../format";
 import type { EvalScore, EvalSummary } from "../types";
 
 const score = (s: EvalScore) => `${pct(s.k / s.n)}  (${pct(s.lo)}–${pct(s.hi)})`;
@@ -6,7 +6,8 @@ const score = (s: EvalScore) => `${pct(s.k / s.n)}  (${pct(s.lo)}–${pct(s.hi)}
 /** The model panel's reasoning scores. Explanations live in the "How it's measured" dialog. */
 export default function QualitySection({ evaluation, modelId }: { evaluation: EvalSummary; modelId: string }) {
   const e = evaluation.models[modelId];
-  const underrated = isUnderrated(e, underratedThreshold(evaluation.models));
+  const underrated = isUnderrated(e);
+  const beaten = (e?.beats ?? []).map((id) => evaluation.names[id] ?? id);
   return (
     <section className="border-t border-white/10 px-5 py-4 text-sm">
       <h3 className="eyebrow mb-2.5">Reasoning</h3>
@@ -17,6 +18,7 @@ export default function QualitySection({ evaluation, modelId }: { evaluation: Ev
           <Row label="Known problems" value={score(e.known)} />
           {e.modified && <Row label="New numbers" value={score(e.modified)} />}
           {e.drop && <Row label="Drop" value={`${Math.round(100 * e.drop.mean)} pts`} />}
+          {e.harder && <Row label="Harder versions" value={score(e.harder)} />}
           {e.claimed_gsm8k != null && <Row label="Authors claim" value={pct(e.claimed_gsm8k)} />}
           {e.quality && <Row label="Score" value={fmt(Math.round(e.quality.value))} />}
         </dl>
@@ -26,6 +28,11 @@ export default function QualitySection({ evaluation, modelId }: { evaluation: Ev
           {e?.memorises && <Flag color={BADGE.memorises}>Drops on new numbers</Flag>}
           {underrated && <Flag color={BADGE.underrated}>Underrated</Flag>}
         </div>
+      )}
+      {beaten.length > 0 && (
+        <p className="mt-2 text-xs text-slate-400">
+          Clearly beats {beaten.join(", ")}, with at least 10× its downloads.
+        </p>
       )}
     </section>
   );

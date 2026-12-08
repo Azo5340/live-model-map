@@ -53,14 +53,8 @@ export function qualityColor(value: number, min: number, max: number): string {
  * "Underrated" means clearly above what downloads predict: at least one standard deviation of
  * the gaps across all scored models. Shared by the map badge and the model panel.
  */
-export function underratedThreshold(models: Record<string, ModelEval>): number {
-  const gaps = Object.values(models).flatMap((e) => (e.underrated == null ? [] : [e.underrated]));
-  const sd = Math.sqrt(gaps.reduce((a, g) => a + g * g, 0) / Math.max(1, gaps.length));
-  return sd > 0 ? sd : Infinity;
-}
-
-export const isUnderrated = (e: ModelEval | undefined, threshold: number): boolean =>
-  !!e?.quality && e.underrated != null && e.underrated >= threshold;
+/** A model that clearly out-reasons one downloaded at least 10× more (decided by the evaluation). */
+export const isUnderrated = (e: ModelEval | undefined): boolean => e?.underrated === true;
 
 /** 0.893 → "89%". */
 export const pct = (x: number) => `${Math.round(100 * x)}%`;

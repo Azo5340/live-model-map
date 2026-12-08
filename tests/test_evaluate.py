@@ -8,9 +8,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
 import evaluate  # noqa: E402
-from eval_problems import Problem  # noqa: E402
+from eval_problems import Problem, Question  # noqa: E402
 
 PROBLEMS = [Problem(f"{i}:0", f"K{i}?", float(i), f"M{i}?", float(i + 50)) for i in range(4)]
+HARDER = [Question(f"{i}:0", "p2", f"H{i}?", float(i + 90)) for i in range(3)]
 
 
 def node(i, downloads):
@@ -28,13 +29,15 @@ class EvaluateTest(unittest.TestCase):
             catalogue = {f"org/model-{i}": {"openrouter_id": f"org/m{i}", "price": (1e-7, 4e-7, 0.0)} for i in range(5)}
             out = Path(tmp) / "eval"
             with mock.patch.object(evaluate, "load_problems", return_value=PROBLEMS), \
+                    mock.patch.object(evaluate, "load_harder", return_value=HARDER), \
                     mock.patch.object(evaluate, "fetch_catalogue", return_value=catalogue), \
                     mock.patch.object(evaluate, "fetch_claimed", return_value={}):
                 evaluate.main(["--models-url", models_file.as_uri(), "--out", str(out), "--dry-run", "--top", "3"])
             lines = (out / "answers.jsonl").read_text().splitlines()
             summary = json.loads((out / "eval.json").read_text())
-        self.assertEqual(len(lines), 3 * 4 * 2)
+        self.assertEqual(len(lines), 3 * (4 * 2 + 3))
         self.assertEqual(sorted(summary["models"]), ["org/model-2", "org/model-3", "org/model-4"])
+        self.assertEqual((summary["problems"], summary["harder"]), (4, 3))
 
     def test_claimed_gsm8k_from_model_index(self):
         card = {"model-index": [{"results": [

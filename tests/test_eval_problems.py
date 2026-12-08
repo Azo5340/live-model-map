@@ -1,10 +1,15 @@
+import io
+import json
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
-from eval_problems import extract_answer, load_problems, parse_gold  # noqa: E402
+import eval_problems  # noqa: E402
+from eval_problems import extract_answer, load_harder, load_problems, parse_gold  # noqa: E402
 
 FAKE_ROWS = [
     {"id": str(i), "instance": 0, "question": f"Q{i}?", "answer": f"work\n#### {i * 10}",
@@ -49,6 +54,41 @@ class LoadProblemsTest(unittest.TestCase):
     def test_numeric_ids_from_the_real_dataset(self):
         rows = [{**r, "original_id": int(r["original_id"])} for r in FAKE_ROWS]
         self.assertEqual(len(load_problems(3, 7, rows=rows)), 3)
+
+    def test_questions_are_the_two_versions(self):
+        p = next(p for p in load_problems(5, 7, rows=FAKE_ROWS) if p.pid == "102:0")
+        self.assertEqual([(q.variant, q.text, q.gold) for q in p.questions()],
+                         [("known", "O2?", 2.0), ("modified", "Q2?", 20.0)])
+
+
+class FetchTest(unittest.TestCase):
+    def test_server_error_is_retried(self):
+        error = urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)
+        ok = mock.MagicMock()
+        ok.__enter__.return_value = io.BytesIO(json.dumps({"rows": []}).encode())
+        pauses = []
+        with mock.patch.object(eval_problems.urllib.request, "urlopen", side_effect=[error, ok]):
+            self.assertEqual(eval_problems._get_with_retries("https://x", pause=pauses.append), {"rows": []})
+        self.assertEqual(len(pauses), 1)
+
+    def test_gives_up_after_the_last_attempt(self):
+        error = urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)
+        with mock.patch.object(eval_problems.urllib.request, "urlopen", side_effect=[error] * 2):
+            with self.assertRaises(urllib.error.HTTPError):
+                eval_problems._get_with_retries("https://x", attempts=2, pause=lambda s: None)
+
+
+class LoadHarderTest(unittest.TestCase):
+    def test_both_levels_hardest_first(self):
+        questions = load_harder(2, 7, rows={"p1": FAKE_ROWS, "p2": FAKE_ROWS[:3]})
+        self.assertEqual([q.variant for q in questions], ["p2", "p2", "p1", "p1"])
+
+    def test_harder_version_is_asked_with_its_own_answer(self):
+        q = next(q for q in load_harder(5, 7, rows={"p1": FAKE_ROWS}) if q.pid == "103:0")
+        self.assertEqual((q.variant, q.text, q.gold), ("p1", "Q3?", 30.0))
+
+    def test_level_with_fewer_problems_than_asked(self):
+        self.assertEqual(len(load_harder(50, 7, rows={"p2": FAKE_ROWS})), 5)
 
 
 if __name__ == "__main__":
