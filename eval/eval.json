@@ -1,15 +1,15 @@
 {
- "generated_at": "2026-12-08T22:41:43Z",
+ "generated_at": "2026-12-10T18:34:45Z",
  "budget_usd": 10.0,
- "spent_usd": 4.764659,
+ "spent_usd": 4.831677,
  "problems": 60,
  "harder": 100,
  "scale": "separate",
  "popularity": {
-  "spearman": -0.05714285714285714,
-  "lo": -0.47149231531978186,
-  "hi": 0.36233316856154224,
-  "n": 29
+  "spearman": -0.11008064516129032,
+  "lo": -0.4885696945174995,
+  "hi": 0.3070228698643999,
+  "n": 31
  },
  "names": {
   "deepseek-ai/DeepSeek-V3.2": "DeepSeek-V3.2",
@@ -40,7 +40,9 @@
   "zai-org/GLM-5.3": "GLM-5.3",
   "meta-llama/Llama-3.2-3B-Instruct": "Llama-3.2-3B-Instruct",
   "Qwen/Qwen3.8-Flash-Next": "Qwen3.8-Flash-Next",
-  "deepseek-ai/DeepSeek-V4.1-Flash": "DeepSeek-V4.1-Flash"
+  "deepseek-ai/DeepSeek-V4.1-Flash": "DeepSeek-V4.1-Flash",
+  "Qwen/Qwen3-Coder-30B-A3B-Instruct": "Qwen3-Coder-30B-A3B-Instruct",
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": "DeepSeek-V4.1-Flash-1017"
  },
  "models": {
   "deepseek-ai/DeepSeek-V3.2": {
@@ -71,9 +73,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 46.73297141361768,
-    "lo": -69.38526824629407,
-    "hi": 242.33332401356628,
+    "value": 39.71009342981853,
+    "lo": -76.3949549333595,
+    "hi": 233.49025016664436,
     "source": "measured"
    },
    "underrated": false,
@@ -83,6 +85,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -96,7 +99,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 477166
+   "downloads": 483335
   },
   "Qwen/Qwen3-14B": {
    "known": {
@@ -126,15 +129,16 @@
    "truncated": 22,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -69.0234078955881,
-    "lo": -173.6565554913158,
-    "hi": 50.5779979401605,
+    "value": -82.50819828659834,
+    "lo": -188.94626429205817,
+    "hi": 34.81511633556127,
     "source": "measured"
    },
    "underrated": false,
    "beats": [],
    "tied_with": [
     "Qwen/Qwen3-30B-A3B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -144,7 +148,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 423298
+   "downloads": 432649
   },
   "openai/gpt-oss-20b": {
    "known": {
@@ -174,9 +178,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 40.66952784546614,
-    "lo": -51.96015108322759,
-    "hi": 147.59852615511235,
+    "value": 32.42838685604314,
+    "lo": -61.40167180717061,
+    "hi": 143.29520200643836,
     "source": "measured"
    },
    "underrated": false,
@@ -186,6 +190,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -198,7 +203,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 185783
+   "downloads": 186532
   },
   "zai-org/GLM-5.3-Flash": {
    "known": {
@@ -228,9 +233,9 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 206.10229416230374,
-    "lo": 84.82828688459581,
-    "hi": 365.75166010597746,
+    "value": 199.8337771074255,
+    "lo": 75.7099425959384,
+    "hi": 358.29639182484306,
     "source": "measured"
    },
    "underrated": false,
@@ -246,6 +251,7 @@
     "deepseek-ai/DeepSeek-V4-Flash",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -253,7 +259,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3"
    ],
-   "downloads": 181797
+   "downloads": 174948
   },
   "google/gemma-4-31B-it": {
    "known": {
@@ -283,9 +289,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 303.21119483510176,
-    "lo": 158.4459047217189,
-    "hi": 460.45387983246115,
+    "value": 298.12171938548215,
+    "lo": 146.11237090582406,
+    "hi": 453.69096011468645,
     "source": "measured"
    },
    "underrated": false,
@@ -296,13 +302,14 @@
     "Qwen/Qwen3.8-Flash-Next",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "openai/gpt-oss-120b",
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 173903
+   "downloads": 173371
   },
   "Qwen/Qwen3.5-9B": {
    "known": {
@@ -332,9 +339,9 @@
    "truncated": 29,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -228.8120143274835,
-    "lo": -336.08866803597846,
-    "hi": -146.1046876112415,
+    "value": -237.81276054540035,
+    "lo": -343.81256228716796,
+    "hi": -154.0704996394286,
     "source": "measured"
    },
    "underrated": false,
@@ -345,7 +352,7 @@
     "google/gemma-3-4b-it",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 161488
+   "downloads": 156458
   },
   "Qwen/Qwen3.8-27B": {
    "known": {
@@ -375,9 +382,9 @@
    "truncated": 11,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 53.90266280074907,
-    "lo": -62.916714310763396,
-    "hi": 214.1809610551221,
+    "value": 44.11958501299589,
+    "lo": -75.925473471313,
+    "hi": 204.94314367067673,
     "source": "measured"
    },
    "underrated": false,
@@ -387,6 +394,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "deepseek-ai/DeepSeek-V3",
@@ -399,7 +407,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 142003
+   "downloads": 140579
   },
   "Qwen/Qwen3-32B": {
    "known": {
@@ -429,15 +437,16 @@
    "truncated": 9,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 140.4074318585934,
-    "lo": -0.08847270367356934,
-    "hi": 286.5940773118791,
+    "value": 128.94759710621153,
+    "lo": -12.698593359691918,
+    "hi": 272.3032748393843,
     "source": "measured"
    },
    "underrated": false,
    "beats": [],
    "tied_with": [
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -447,6 +456,7 @@
     "deepseek-ai/DeepSeek-V4-Flash",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -455,7 +465,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 143067
+   "downloads": 146475
   },
   "google/gemma-4-26B-A4B-it": {
    "known": {
@@ -485,9 +495,9 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 167.80874097068656,
-    "lo": 29.037742805895434,
-    "hi": 381.55412446270424,
+    "value": 157.65343426169255,
+    "lo": 10.260067457722474,
+    "hi": 373.37301194937476,
     "source": "measured"
    },
    "underrated": false,
@@ -503,6 +513,7 @@
     "deepseek-ai/DeepSeek-V4-Flash",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
@@ -510,7 +521,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 122199
+   "downloads": 117797
   },
   "Qwen/Qwen3-VL-8B-Instruct": {
    "known": {
@@ -540,9 +551,9 @@
    "truncated": 8,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -22.178425670137393,
-    "lo": -137.0480906420742,
-    "hi": 69.02665762137943,
+    "value": -33.81010892241715,
+    "lo": -150.80438000251291,
+    "hi": 56.3685959621035,
     "source": "measured"
    },
    "underrated": false,
@@ -552,6 +563,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
     "deepseek-ai/DeepSeek-V3",
@@ -563,7 +575,7 @@
     "zai-org/GLM-4.7-Flash",
     "zai-org/GLM-5.2"
    ],
-   "downloads": 116534
+   "downloads": 113845
   },
   "Qwen/Qwen3.6-35B-A3B": {
    "known": {
@@ -593,9 +605,9 @@
    "truncated": 11,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 55.064691556577614,
-    "lo": -34.27155501875867,
-    "hi": 166.6895814183186,
+    "value": 45.58896454937558,
+    "lo": -38.557643277931874,
+    "hi": 156.2206751280535,
     "source": "measured"
    },
    "underrated": false,
@@ -605,6 +617,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.8-27B",
     "deepseek-ai/DeepSeek-V3",
@@ -617,7 +630,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 101682
+   "downloads": 104652
   },
   "prism-ml/Ternary-Bonsai-2-9B-gguf": {
    "known": {
@@ -647,9 +660,9 @@
    "truncated": 31,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -194.8466865442664,
-    "lo": -309.37821608398133,
-    "hi": -114.73646741879391,
+    "value": -208.98265519248739,
+    "lo": -325.61099994066524,
+    "hi": -135.12444021292816,
     "source": "measured"
    },
    "underrated": false,
@@ -661,7 +674,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 78349
+   "downloads": 81000
   },
   "openai/gpt-oss-120b": {
    "known": {
@@ -691,9 +704,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 115.65634373840446,
-    "lo": -31.86567938035017,
-    "hi": 304.59860490422113,
+    "value": 109.70874701353304,
+    "lo": -44.1428806532405,
+    "hi": 293.4396649073858,
     "source": "measured"
    },
    "underrated": false,
@@ -710,6 +723,7 @@
     "deepseek-ai/DeepSeek-V4-Flash",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-20b",
@@ -717,7 +731,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 64470
+   "downloads": 62294
   },
   "Qwen/Qwen3.6-27B": {
    "known": {
@@ -747,9 +761,9 @@
    "truncated": 44,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -268.5479654497319,
-    "lo": -395.1794903465431,
-    "hi": -172.67827908425275,
+    "value": -285.7785559331411,
+    "lo": -415.00211090613243,
+    "hi": -197.94706088333538,
     "source": "measured"
    },
    "underrated": false,
@@ -757,9 +771,10 @@
    "tied_with": [
     "Qwen/Qwen3.5-35B-A3B",
     "Qwen/Qwen3.5-9B",
+    "google/gemma-3-4b-it",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 60502
+   "downloads": 57814
   },
   "Qwen/Qwen3.5-27B": {
    "known": {
@@ -789,9 +804,9 @@
    "truncated": 63,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -404.71142019797026,
-    "lo": -508.82606634275305,
-    "hi": -319.202836538914,
+    "value": -412.7528870084176,
+    "lo": -519.0378926253875,
+    "hi": -324.97779043407223,
     "source": "measured"
    },
    "underrated": false,
@@ -799,7 +814,7 @@
    "tied_with": [
     "google/gemma-3-4b-it"
    ],
-   "downloads": 46596
+   "downloads": 47420
   },
   "prism-ml/Ternary-Bonsai-2-27B-gguf": {
    "known": {
@@ -829,9 +844,9 @@
    "truncated": 22,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -109.2452793694933,
-    "lo": -202.94458529515157,
-    "hi": 10.156667707712812,
+    "value": -118.4839750822861,
+    "lo": -208.61538074767645,
+    "hi": -6.4517413741369785,
     "source": "measured"
    },
    "underrated": false,
@@ -839,12 +854,13 @@
    "tied_with": [
     "Qwen/Qwen3-14B",
     "Qwen/Qwen3-30B-A3B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 40253
+   "downloads": 39576
   },
   "zai-org/GLM-5.2": {
    "known": {
@@ -874,9 +890,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 167.3097525694369,
-    "lo": 73.54627453783785,
-    "hi": 324.181275894457,
+    "value": 153.4861920100668,
+    "lo": 54.8763594251632,
+    "hi": 319.43046872285885,
     "source": "measured"
    },
    "underrated": false,
@@ -893,6 +909,7 @@
     "deepseek-ai/DeepSeek-V4-Flash",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -900,7 +917,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 33598
+   "downloads": 38061
   },
   "Qwen/Qwen3-30B-A3B": {
    "known": {
@@ -930,15 +947,16 @@
    "truncated": 20,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -75.94163951166543,
-    "lo": -198.4612134364594,
-    "hi": 32.26462783909449,
+    "value": -88.06726658038195,
+    "lo": -211.81848092512422,
+    "hi": 13.846258671695386,
     "source": "measured"
    },
    "underrated": false,
    "beats": [],
    "tied_with": [
     "Qwen/Qwen3-14B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -949,7 +967,7 @@
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 32972
+   "downloads": 33522
   },
   "google/gemma-3-4b-it": {
    "known": {
@@ -964,19 +982,24 @@
     "lo": 0.6637973165265748,
     "hi": 0.8687707895359299
    },
-   "harder": null,
+   "harder": {
+    "k": 68,
+    "n": 100,
+    "lo": 0.5833719774632081,
+    "hi": 0.7633098918454312
+   },
    "drop": {
     "mean": 0.08333333333333333,
     "lo": -0.016666666666666666,
     "hi": 0.2
    },
    "memorises": false,
-   "truncated": 4,
+   "truncated": 7,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -316.8489573565072,
-    "lo": -468.4296636704091,
-    "hi": -203.1187816646856,
+    "value": -338.322661460547,
+    "lo": -451.6564541048548,
+    "hi": -259.2819317267106,
     "source": "measured"
    },
    "underrated": false,
@@ -984,9 +1007,10 @@
    "tied_with": [
     "Qwen/Qwen3.5-27B",
     "Qwen/Qwen3.5-35B-A3B",
-    "Qwen/Qwen3.5-9B"
+    "Qwen/Qwen3.5-9B",
+    "Qwen/Qwen3.6-27B"
    ],
-   "downloads": 31966
+   "downloads": 31150
   },
   "zai-org/GLM-4.7-Flash": {
    "known": {
@@ -1016,9 +1040,9 @@
    "truncated": 24,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -111.25786106833233,
-    "lo": -222.45742045803985,
-    "hi": -7.066803904093051,
+    "value": -123.97874559158943,
+    "lo": -239.24367791124757,
+    "hi": -22.091210717811983,
     "source": "measured"
    },
    "underrated": false,
@@ -1026,11 +1050,12 @@
    "tied_with": [
     "Qwen/Qwen3-14B",
     "Qwen/Qwen3-30B-A3B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 31418
+   "downloads": 28865
   },
   "deepseek-ai/DeepSeek-V3": {
    "known": {
@@ -1060,9 +1085,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 106.63038277185426,
-    "lo": 3.708293425955439,
-    "hi": 232.79516866815467,
+    "value": 97.29753259028563,
+    "lo": -4.363121953086231,
+    "hi": 218.130192477447,
     "source": "measured"
    },
    "underrated": false,
@@ -1085,7 +1110,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 30732
+   "downloads": 33103
   },
   "deepseek-ai/DeepSeek-V4-Flash-0731": {
    "known": {
@@ -1115,9 +1140,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 265.39794822997857,
-    "lo": 137.7552593722513,
-    "hi": 462.2789306133293,
+    "value": 256.49484002385645,
+    "lo": 128.53812846161748,
+    "hi": 454.9404656272043,
     "source": "measured"
    },
    "underrated": true,
@@ -1130,6 +1155,7 @@
     "Qwen/Qwen3.8-Flash-Next",
     "deepseek-ai/DeepSeek-V3",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -1137,7 +1163,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 29245
+   "downloads": 26812
   },
   "Qwen/Qwen3.5-35B-A3B": {
    "known": {
@@ -1167,9 +1193,9 @@
    "truncated": 52,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -353.1992334496877,
-    "lo": -433.2358640063766,
-    "hi": -288.2202023880597,
+    "value": -368.1792967493121,
+    "lo": -448.5857266020506,
+    "hi": -311.81374452559345,
     "source": "measured"
    },
    "underrated": false,
@@ -1179,7 +1205,7 @@
     "Qwen/Qwen3.6-27B",
     "google/gemma-3-4b-it"
    ],
-   "downloads": 26708
+   "downloads": 25881
   },
   "Qwen/Qwen3-30B-A3B-Instruct-2507": {
    "known": {
@@ -1209,9 +1235,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 134.80916390632788,
-    "lo": 16.578849553858806,
-    "hi": 250.338510920565,
+    "value": 125.70191201679289,
+    "lo": 19.31881852191837,
+    "hi": 241.20338217217548,
     "source": "measured"
    },
    "underrated": false,
@@ -1235,7 +1261,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 23877
+   "downloads": 23914
   },
   "deepseek-ai/DeepSeek-V4-Flash": {
    "known": {
@@ -1265,9 +1291,9 @@
    "truncated": 10,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 47.49869151087056,
-    "lo": -59.56254021943963,
-    "hi": 199.32871789262575,
+    "value": 37.132639574006795,
+    "lo": -78.57584879291308,
+    "hi": 196.0028250093796,
     "source": "measured"
    },
    "underrated": false,
@@ -1277,6 +1303,7 @@
     "Qwen/Qwen3-30B-A3B",
     "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
     "Qwen/Qwen3-VL-8B-Instruct",
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-27B",
@@ -1288,7 +1315,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 23400
+   "downloads": 22534
   },
   "zai-org/GLM-5.3": {
    "known": {
@@ -1318,9 +1345,9 @@
    "truncated": 2,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 279.48417525437526,
-    "lo": 191.680252481476,
-    "hi": 433.2305920388463,
+    "value": 272.04936628085676,
+    "lo": 180.9096095525738,
+    "hi": 423.3875823066155,
     "source": "measured"
    },
    "underrated": true,
@@ -1335,13 +1362,14 @@
     "deepseek-ai/DeepSeek-V3.2",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 20628
+   "downloads": 20237
   },
   "meta-llama/Llama-3.2-3B-Instruct": {
    "known": {
@@ -1371,15 +1399,15 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -548.4644561717699,
-    "lo": -706.4292962925855,
-    "hi": -443.8060444982679,
+    "value": -567.3303153279921,
+    "lo": -726.1319053879507,
+    "hi": -465.60848743832366,
     "source": "measured"
    },
    "underrated": false,
    "beats": [],
    "tied_with": [],
-   "downloads": 20619
+   "downloads": 20013
   },
   "Qwen/Qwen3.8-Flash-Next": {
    "known": {
@@ -1409,9 +1437,9 @@
    "truncated": 3,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 313.06670623945064,
-    "lo": 165.57402211645564,
-    "hi": 606.1638471451757,
+    "value": 304.1375235843087,
+    "lo": 150.83435963985696,
+    "hi": 607.9704843451533,
     "source": "measured"
    },
    "underrated": true,
@@ -1424,6 +1452,7 @@
     "deepseek-ai/DeepSeek-V3",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
     "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -1431,7 +1460,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 20610
+   "downloads": 19273
   },
   "deepseek-ai/DeepSeek-V4.1-Flash": {
    "known": {
@@ -1461,9 +1490,9 @@
    "truncated": 5,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 259.32466734883883,
-    "lo": 130.45293513026985,
-    "hi": 417.03170073299185,
+    "value": 251.3293942682835,
+    "lo": 123.35299934220912,
+    "hi": 399.1808978617954,
     "source": "measured"
    },
    "underrated": true,
@@ -1478,6 +1507,7 @@
     "deepseek-ai/DeepSeek-V3",
     "deepseek-ai/DeepSeek-V3.2",
     "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     "google/gemma-4-26B-A4B-it",
     "google/gemma-4-31B-it",
     "openai/gpt-oss-120b",
@@ -1486,8 +1516,109 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 18049
+   "downloads": 17300
+  },
+  "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
+   "known": {
+    "k": 58,
+    "n": 60,
+    "lo": 0.8863601247107462,
+    "hi": 0.9908108735098498
+   },
+   "modified": {
+    "k": 54,
+    "n": 60,
+    "lo": 0.7985030550748896,
+    "hi": 0.9533578005427642
+   },
+   "harder": {
+    "k": 85,
+    "n": 100,
+    "lo": 0.7671626666784216,
+    "hi": 0.906940968088377
+   },
+   "drop": {
+    "mean": 0.06666666666666667,
+    "lo": 0.016666666666666666,
+    "hi": 0.13333333333333333
+   },
+   "memorises": false,
+   "truncated": 0,
+   "claimed_gsm8k": null,
+   "quality": {
+    "value": -52.312887840512026,
+    "lo": -179.01381428760382,
+    "hi": 60.61299523246324,
+    "source": "measured"
+   },
+   "underrated": false,
+   "beats": [],
+   "tied_with": [
+    "Qwen/Qwen3-14B",
+    "Qwen/Qwen3-30B-A3B",
+    "Qwen/Qwen3-32B",
+    "Qwen/Qwen3-VL-8B-Instruct",
+    "Qwen/Qwen3.6-35B-A3B",
+    "Qwen/Qwen3.8-27B",
+    "deepseek-ai/DeepSeek-V3.2",
+    "deepseek-ai/DeepSeek-V4-Flash",
+    "openai/gpt-oss-20b",
+    "prism-ml/Ternary-Bonsai-2-27B-gguf",
+    "zai-org/GLM-4.7-Flash"
+   ],
+   "downloads": 59629
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+   "known": {
+    "k": 58,
+    "n": 60,
+    "lo": 0.8863601247107462,
+    "hi": 0.9908108735098498
+   },
+   "modified": {
+    "k": 58,
+    "n": 60,
+    "lo": 0.8863601247107462,
+    "hi": 0.9908108735098498
+   },
+   "harder": {
+    "k": 98,
+    "n": 100,
+    "lo": 0.9299868370580063,
+    "hi": 0.9944981477650318
+   },
+   "drop": {
+    "mean": 0.0,
+    "lo": 0.0,
+    "hi": 0.0
+   },
+   "memorises": false,
+   "truncated": 1,
+   "claimed_gsm8k": null,
+   "quality": {
+    "value": 364.5786094500477,
+    "lo": 239.988121378392,
+    "hi": 558.152040980231,
+    "source": "measured"
+   },
+   "underrated": true,
+   "beats": [
+    "Qwen/Qwen3-14B"
+   ],
+   "tied_with": [
+    "Qwen/Qwen3-32B",
+    "Qwen/Qwen3.8-Flash-Next",
+    "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "deepseek-ai/DeepSeek-V4.1-Flash",
+    "google/gemma-4-26B-A4B-it",
+    "google/gemma-4-31B-it",
+    "openai/gpt-oss-120b",
+    "zai-org/GLM-5.2",
+    "zai-org/GLM-5.3",
+    "zai-org/GLM-5.3-Flash"
+   ],
+   "downloads": 17594
   }
  },
- "headline": "1 of the 29 most downloaded models tested reason worse than a model with 10\u00d7 fewer downloads."
+ "headline": "1 of the 31 most downloaded models tested reason worse than a model with 10\u00d7 fewer downloads."
 }
