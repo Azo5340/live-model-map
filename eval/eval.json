@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-11T19:48:29Z",
+ "generated_at": "2026-12-12T18:23:30Z",
  "budget_usd": 10.0,
- "spent_usd": 4.831677,
+ "spent_usd": 4.840189,
  "problems": 60,
  "harder": 100,
  "scale": "separate",
  "popularity": {
-  "spearman": -0.10483870967741936,
-  "lo": -0.48576045243385174,
-  "hi": 0.31246188249644236,
+  "spearman": -0.08346774193548387,
+  "lo": -0.46788247213779127,
+  "hi": 0.3358963982193444,
   "n": 31
  },
  "names": {
@@ -73,9 +73,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 39.71009342981853,
-    "lo": -76.3949549333595,
-    "hi": 233.49025016664436,
+    "value": 36.426241245804285,
+    "lo": -82.13400085259207,
+    "hi": 229.04719238829907,
     "source": "measured"
    },
    "underrated": false,
@@ -99,7 +99,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 492534
+   "downloads": 500193
   },
   "Qwen/Qwen3-14B": {
    "known": {
@@ -129,9 +129,9 @@
    "truncated": 22,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -82.50819828659834,
-    "lo": -188.94626429205817,
-    "hi": 34.81511633556127,
+    "value": -84.29961923287898,
+    "lo": -189.53658865182646,
+    "hi": 34.94182745245802,
     "source": "measured"
    },
    "underrated": false,
@@ -148,7 +148,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 430709
+   "downloads": 428007
   },
   "openai/gpt-oss-20b": {
    "known": {
@@ -178,9 +178,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 32.42838685604314,
-    "lo": -61.40167180717061,
-    "hi": 143.29520200643836,
+    "value": 30.46757852784251,
+    "lo": -62.64730204674367,
+    "hi": 136.67732478892168,
     "source": "measured"
    },
    "underrated": false,
@@ -203,7 +203,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 184577
+   "downloads": 183811
   },
   "zai-org/GLM-5.3-Flash": {
    "known": {
@@ -233,9 +233,9 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 199.8337771074255,
-    "lo": 75.7099425959384,
-    "hi": 358.29639182484306,
+    "value": 199.4826077128486,
+    "lo": 76.9581599049281,
+    "hi": 355.3677527354746,
     "source": "measured"
    },
    "underrated": false,
@@ -259,7 +259,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3"
    ],
-   "downloads": 168708
+   "downloads": 162510
   },
   "google/gemma-4-31B-it": {
    "known": {
@@ -289,9 +289,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 298.12171938548215,
-    "lo": 146.11237090582406,
-    "hi": 453.69096011468645,
+    "value": 294.7812128308208,
+    "lo": 141.85327464776464,
+    "hi": 454.6854638277363,
     "source": "measured"
    },
    "underrated": false,
@@ -309,7 +309,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 173320
+   "downloads": 172862
   },
   "Qwen/Qwen3.5-9B": {
    "known": {
@@ -339,9 +339,9 @@
    "truncated": 29,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -237.81276054540035,
-    "lo": -343.81256228716796,
-    "hi": -154.0704996394286,
+    "value": -237.44707517404936,
+    "lo": -342.47078665213724,
+    "hi": -158.67130934380833,
     "source": "measured"
    },
    "underrated": false,
@@ -352,7 +352,7 @@
     "google/gemma-3-4b-it",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 152252
+   "downloads": 146664
   },
   "Qwen/Qwen3.8-27B": {
    "known": {
@@ -382,9 +382,9 @@
    "truncated": 11,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 44.11958501299589,
-    "lo": -75.925473471313,
-    "hi": 204.94314367067673,
+    "value": 44.71941052861172,
+    "lo": -74.64123667920033,
+    "hi": 202.33453300320772,
     "source": "measured"
    },
    "underrated": false,
@@ -407,7 +407,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 138773
+   "downloads": 137143
   },
   "Qwen/Qwen3-32B": {
    "known": {
@@ -437,9 +437,9 @@
    "truncated": 9,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 128.94759710621153,
-    "lo": -12.698593359691918,
-    "hi": 272.3032748393843,
+    "value": 125.72759080266107,
+    "lo": -18.847755344394486,
+    "hi": 273.1707452557148,
     "source": "measured"
    },
    "underrated": false,
@@ -465,7 +465,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 147692
+   "downloads": 149084
   },
   "google/gemma-4-26B-A4B-it": {
    "known": {
@@ -495,9 +495,9 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 157.65343426169255,
-    "lo": 10.260067457722474,
-    "hi": 373.37301194937476,
+    "value": 157.68611867225383,
+    "lo": 12.719312660482204,
+    "hi": 371.6436830185799,
     "source": "measured"
    },
    "underrated": false,
@@ -521,7 +521,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 115075
+   "downloads": 112590
   },
   "Qwen/Qwen3-VL-8B-Instruct": {
    "known": {
@@ -551,9 +551,9 @@
    "truncated": 8,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -33.81010892241715,
-    "lo": -150.80438000251291,
-    "hi": 56.3685959621035,
+    "value": -34.029028530464416,
+    "lo": -152.30493759686138,
+    "hi": 57.01004749121563,
     "source": "measured"
    },
    "underrated": false,
@@ -575,7 +575,7 @@
     "zai-org/GLM-4.7-Flash",
     "zai-org/GLM-5.2"
    ],
-   "downloads": 110926
+   "downloads": 108281
   },
   "Qwen/Qwen3.6-35B-A3B": {
    "known": {
@@ -605,9 +605,9 @@
    "truncated": 11,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 45.58896454937558,
-    "lo": -38.557643277931874,
-    "hi": 156.2206751280535,
+    "value": 43.275153797978746,
+    "lo": -40.320312064980676,
+    "hi": 156.34323106220776,
     "source": "measured"
    },
    "underrated": false,
@@ -630,7 +630,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 105071
+   "downloads": 105767
   },
   "prism-ml/Ternary-Bonsai-2-9B-gguf": {
    "known": {
@@ -660,9 +660,9 @@
    "truncated": 31,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -208.98265519248739,
-    "lo": -325.61099994066524,
-    "hi": -135.12444021292816,
+    "value": -211.97593552747574,
+    "lo": -327.7472068362298,
+    "hi": -136.66370879486004,
     "source": "measured"
    },
    "underrated": false,
@@ -674,7 +674,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 81714
+   "downloads": 83375
   },
   "openai/gpt-oss-120b": {
    "known": {
@@ -704,9 +704,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 109.70874701353304,
-    "lo": -44.1428806532405,
-    "hi": 293.4396649073858,
+    "value": 107.05096885665768,
+    "lo": -46.634683497620074,
+    "hi": 286.6523421654153,
     "source": "measured"
    },
    "underrated": false,
@@ -731,7 +731,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 62263
+   "downloads": 61576
   },
   "Qwen/Qwen3.6-27B": {
    "known": {
@@ -761,9 +761,9 @@
    "truncated": 44,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -285.7785559331411,
-    "lo": -415.00211090613243,
-    "hi": -197.94706088333538,
+    "value": -289.36411415822874,
+    "lo": -419.39415914965457,
+    "hi": -201.42923378168734,
     "source": "measured"
    },
    "underrated": false,
@@ -774,7 +774,7 @@
     "google/gemma-3-4b-it",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 55979
+   "downloads": 54784
   },
   "Qwen/Qwen3.5-27B": {
    "known": {
@@ -804,9 +804,9 @@
    "truncated": 63,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -412.7528870084176,
-    "lo": -519.0378926253875,
-    "hi": -324.97779043407223,
+    "value": -411.31179851593924,
+    "lo": -513.780649247569,
+    "hi": -327.6659406074385,
     "source": "measured"
    },
    "underrated": false,
@@ -814,7 +814,7 @@
    "tied_with": [
     "google/gemma-3-4b-it"
    ],
-   "downloads": 47475
+   "downloads": 47667
   },
   "prism-ml/Ternary-Bonsai-2-27B-gguf": {
    "known": {
@@ -844,9 +844,9 @@
    "truncated": 22,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -118.4839750822861,
-    "lo": -208.61538074767645,
-    "hi": -6.4517413741369785,
+    "value": -119.21969477486644,
+    "lo": -207.81329962455746,
+    "hi": -5.3820790341247005,
     "source": "measured"
    },
    "underrated": false,
@@ -860,7 +860,7 @@
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 39135
+   "downloads": 39146
   },
   "zai-org/GLM-5.2": {
    "known": {
@@ -890,9 +890,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 153.4861920100668,
-    "lo": 54.8763594251632,
-    "hi": 319.43046872285885,
+    "value": 149.86253946957774,
+    "lo": 52.13369194740306,
+    "hi": 314.3026362793326,
     "source": "measured"
    },
    "underrated": false,
@@ -917,7 +917,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 38643
+   "downloads": 39506
   },
   "Qwen/Qwen3-30B-A3B": {
    "known": {
@@ -947,9 +947,9 @@
    "truncated": 20,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -88.06726658038195,
-    "lo": -211.81848092512422,
-    "hi": 13.846258671695386,
+    "value": -90.795811890681,
+    "lo": -214.67849249961236,
+    "hi": 13.186620919477443,
     "source": "measured"
    },
    "underrated": false,
@@ -967,7 +967,7 @@
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 33737
+   "downloads": 34313
   },
   "google/gemma-3-4b-it": {
    "known": {
@@ -997,9 +997,9 @@
    "truncated": 7,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -338.322661460547,
-    "lo": -451.6564541048548,
-    "hi": -259.2819317267106,
+    "value": -336.5678407236216,
+    "lo": -443.4436262710891,
+    "hi": -258.2530417979677,
     "source": "measured"
    },
    "underrated": false,
@@ -1010,7 +1010,7 @@
     "Qwen/Qwen3.5-9B",
     "Qwen/Qwen3.6-27B"
    ],
-   "downloads": 30931
+   "downloads": 30544
   },
   "zai-org/GLM-4.7-Flash": {
    "known": {
@@ -1040,9 +1040,9 @@
    "truncated": 24,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -123.97874559158943,
-    "lo": -239.24367791124757,
-    "hi": -22.091210717811983,
+    "value": -124.90568296082864,
+    "lo": -238.11763166023132,
+    "hi": -21.853975835054857,
     "source": "measured"
    },
    "underrated": false,
@@ -1055,7 +1055,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 27724
+   "downloads": 26466
   },
   "deepseek-ai/DeepSeek-V3": {
    "known": {
@@ -1085,9 +1085,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 97.29753259028563,
-    "lo": -4.363121953086231,
-    "hi": 218.130192477447,
+    "value": 97.47966258731056,
+    "lo": -3.4955404431027812,
+    "hi": 218.78191432693143,
     "source": "measured"
    },
    "underrated": false,
@@ -1110,7 +1110,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 34282
+   "downloads": 35511
   },
   "deepseek-ai/DeepSeek-V4-Flash-0731": {
    "known": {
@@ -1140,9 +1140,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 256.49484002385645,
-    "lo": 128.53812846161748,
-    "hi": 454.9404656272043,
+    "value": 253.62594298394984,
+    "lo": 127.47625845659269,
+    "hi": 450.3234881423366,
     "source": "measured"
    },
    "underrated": true,
@@ -1163,7 +1163,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 26971
+   "downloads": 27711
   },
   "Qwen/Qwen3.5-35B-A3B": {
    "known": {
@@ -1193,9 +1193,9 @@
    "truncated": 52,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -368.1792967493121,
-    "lo": -448.5857266020506,
-    "hi": -311.81374452559345,
+    "value": -367.4521079441044,
+    "lo": -445.8300260473493,
+    "hi": -313.5022139595336,
     "source": "measured"
    },
    "underrated": false,
@@ -1205,7 +1205,7 @@
     "Qwen/Qwen3.6-27B",
     "google/gemma-3-4b-it"
    ],
-   "downloads": 25630
+   "downloads": 25209
   },
   "Qwen/Qwen3-30B-A3B-Instruct-2507": {
    "known": {
@@ -1235,9 +1235,9 @@
    "truncated": 4,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 125.70191201679289,
-    "lo": 19.31881852191837,
-    "hi": 241.20338217217548,
+    "value": 124.10666561790846,
+    "lo": 12.52133089203894,
+    "hi": 241.9202433971022,
     "source": "measured"
    },
    "underrated": false,
@@ -1261,7 +1261,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 23811
+   "downloads": 23608
   },
   "deepseek-ai/DeepSeek-V4-Flash": {
    "known": {
@@ -1291,9 +1291,9 @@
    "truncated": 10,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 37.132639574006795,
-    "lo": -78.57584879291308,
-    "hi": 196.0028250093796,
+    "value": 33.512781046582916,
+    "lo": -78.56151867336789,
+    "hi": 187.69698366808058,
     "source": "measured"
    },
    "underrated": false,
@@ -1315,7 +1315,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 21899
+   "downloads": 20978
   },
   "zai-org/GLM-5.3": {
    "known": {
@@ -1345,9 +1345,9 @@
    "truncated": 2,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 272.04936628085676,
-    "lo": 180.9096095525738,
-    "hi": 423.3875823066155,
+    "value": 268.83295448582174,
+    "lo": 175.11733474574598,
+    "hi": 423.5564636338754,
     "source": "measured"
    },
    "underrated": true,
@@ -1369,7 +1369,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 19850
+   "downloads": 19546
   },
   "meta-llama/Llama-3.2-3B-Instruct": {
    "known": {
@@ -1385,10 +1385,10 @@
     "hi": 0.714306969962345
    },
    "harder": {
-    "k": 5,
-    "n": 26,
-    "lo": 0.08506935771788268,
-    "hi": 0.3787663615465
+    "k": 47,
+    "n": 100,
+    "lo": 0.3751065198210374,
+    "hi": 0.5671131686275227
    },
    "drop": {
     "mean": 0.16666666666666666,
@@ -1396,18 +1396,18 @@
     "hi": 0.3
    },
    "memorises": false,
-   "truncated": 1,
+   "truncated": 2,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -567.3303153279921,
-    "lo": -726.1319053879507,
-    "hi": -465.60848743832366,
+    "value": -519.6690479376507,
+    "lo": -673.3744912594515,
+    "hi": -432.9557564778159,
     "source": "measured"
    },
    "underrated": false,
    "beats": [],
    "tied_with": [],
-   "downloads": 19805
+   "downloads": 19494
   },
   "Qwen/Qwen3.8-Flash-Next": {
    "known": {
@@ -1437,9 +1437,9 @@
    "truncated": 3,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 304.1375235843087,
-    "lo": 150.83435963985696,
-    "hi": 607.9704843451533,
+    "value": 300.6863864396173,
+    "lo": 149.651025702511,
+    "hi": 608.2378365448244,
     "source": "measured"
    },
    "underrated": true,
@@ -1460,7 +1460,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 18117
+   "downloads": 16646
   },
   "deepseek-ai/DeepSeek-V4.1-Flash": {
    "known": {
@@ -1490,9 +1490,9 @@
    "truncated": 5,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 251.3293942682835,
-    "lo": 123.35299934220912,
-    "hi": 399.1808978617954,
+    "value": 250.89735359003802,
+    "lo": 123.06692425189323,
+    "hi": 397.4030420186857,
     "source": "measured"
    },
    "underrated": true,
@@ -1516,7 +1516,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 16867
+   "downloads": 16354
   },
   "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
    "known": {
@@ -1546,9 +1546,9 @@
    "truncated": 0,
    "claimed_gsm8k": null,
    "quality": {
-    "value": -52.312887840512026,
-    "lo": -179.01381428760382,
-    "hi": 60.61299523246324,
+    "value": -55.44949381950245,
+    "lo": -184.27673759013325,
+    "hi": 53.0747435174844,
     "source": "measured"
    },
    "underrated": false,
@@ -1566,7 +1566,7 @@
     "prism-ml/Ternary-Bonsai-2-27B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 59286
+   "downloads": 58582
   },
   "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
    "known": {
@@ -1596,9 +1596,9 @@
    "truncated": 1,
    "claimed_gsm8k": null,
    "quality": {
-    "value": 364.5786094500477,
-    "lo": 239.988121378392,
-    "hi": 558.152040980231,
+    "value": 363.8660819940058,
+    "lo": 240.64112292769377,
+    "hi": 558.0227831133684,
     "source": "measured"
    },
    "underrated": true,
@@ -1617,7 +1617,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 17318
+   "downloads": 17286
   }
  },
  "headline": "1 of the 31 most downloaded models tested reason worse than a model with 10\u00d7 fewer downloads."
