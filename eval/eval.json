@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T12:15:35Z",
+ "generated_at": "2026-12-16T14:26:46Z",
  "budget_usd": 10.0,
  "spent_usd": 7.195642,
  "problems": 60,
@@ -1637,7 +1637,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 20512
+   "downloads": 21076
   },
   "meta-llama/Llama-3.2-3B-Instruct": {
    "known": {
