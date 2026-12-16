@@ -8,6 +8,7 @@ export default function QualitySection({ evaluation, modelId }: { evaluation: Ev
   const e = evaluation.models[modelId];
   const underrated = isUnderrated(e);
   const beaten = (e?.beats ?? []).map((id) => evaluation.names[id] ?? id);
+  const asked = [e?.known, e?.modified, e?.harder].reduce((n, s) => n + (s?.n ?? 0), 0);
   return (
     <section className="border-t border-white/10 px-5 py-4 text-sm">
       <h3 className="eyebrow mb-2.5">Reasoning</h3>
@@ -19,6 +20,7 @@ export default function QualitySection({ evaluation, modelId }: { evaluation: Ev
           {e.modified && <Row label="New numbers" value={score(e.modified)} />}
           {e.drop && <Row label="Drop" value={`${Math.round(100 * e.drop.mean)} pts`} />}
           {e.harder && <Row label="Harder versions" value={score(e.harder)} />}
+          {e.truncated > 0 && <Row label="Ran out of room" value={`${e.truncated} of ${asked} answers`} />}
           {e.claimed_gsm8k != null && <Row label="Authors claim" value={pct(e.claimed_gsm8k)} />}
           {e.quality && <Row label="Score" value={fmt(Math.round(e.quality.value))} />}
         </dl>

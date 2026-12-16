@@ -10,6 +10,7 @@ and "underrated" tighten their threshold for the number of tests made
 
 import random
 
+from eval_runner import MAX_TOKENS, current_answers
 from eval_stats import bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, paired_bootstrap_diff, spearman, wilson
 
 MIN_FOR_MEMORISES = 30  # answers per set before a drop can be called
@@ -77,7 +78,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
     arena = {mid: v for mid, v in arena.items() if v is not None}
 
     by_model: dict[str, list[dict]] = {}
-    for a in answers:
+    for a in current_answers(answers):  # a question asked again counts once, with its newest answer
         by_model.setdefault(a["model_id"], []).append(a)
     correct = {mid: {(a["pid"], a["variant"]): bool(a["correct"]) for a in rows} for mid, rows in by_model.items()}
 
@@ -188,9 +189,10 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
     summary = {
         "generated_at": now,
         "budget_usd": budget,
-        "spent_usd": round(sum(a.get("cost") or 0 for a in answers), 6),
+        "spent_usd": round(sum(a.get("cost") or 0 for a in answers), 6),  # every call, replaced answers too
         "problems": len({a["pid"] for a in answers if a["variant"] in PAIRED}),
         "harder": len({(a["pid"], a["variant"]) for a in answers if a["variant"] in HARDER}),
+        "max_tokens": MAX_TOKENS,
         "scale": scale,
         "popularity": popularity,
         "names": {mid: nodes[mid]["name"] for mid in entries if mid in nodes},

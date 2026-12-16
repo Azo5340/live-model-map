@@ -8,13 +8,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
 from eval_problems import Problem  # noqa: E402
-from eval_runner import MAX_FAILURES, ClientError, FakeClient, load_answers, run, spent_so_far  # noqa: E402
+from eval_runner import (  # noqa: E402
+    MAX_FAILURES, MAX_TOKENS, PROMPT_TOKENS_BOUND, ClientError, FakeClient, current_answers, load_answers, run,
+    spent_so_far,
+)
 
 PROBLEMS = [Problem(f"{i}:0", f"K{i}?", float(i), f"M{i}?", float(i + 100)) for i in range(5)]
 QUESTIONS = [q for p in PROBLEMS for q in p.questions()]
 NO_PAUSE = {"pause": lambda seconds: None}
-# worst case per call = 1e-6 * 600 + 7.35e-6 * 4000 + 0 (request fee) = 0.0300
-PRICE = {"or/a": (1e-6, 7.35e-6, 0.0), "or/b": (1e-6, 7.35e-6, 0.0)}
+# worst case per call = 1e-6 * PROMPT_TOKENS_BOUND + COMPLETION * MAX_TOKENS + 0 (request fee) = 0.0300
+COMPLETION = (0.0300 - 1e-6 * PROMPT_TOKENS_BOUND) / MAX_TOKENS
+PRICE = {"or/a": (1e-6, COMPLETION, 0.0), "or/b": (1e-6, COMPLETION, 0.0)}
 
 
 def todo(models=("a",), problems=PROBLEMS, variants=("known", "modified")):
@@ -109,6 +113,25 @@ class RunTest(unittest.TestCase):
         (answer,) = load_answers(self.path)
         self.assertEqual((answer["correct"], answer["truncated"], answer["extracted"]), (False, True, None))
 
+    def test_reply_cut_off_by_a_lower_limit_is_asked_again(self):
+        old = [  # saved before answers recorded their limit, so asked under the first one (4,000)
+            {"model_id": "a", "pid": "0:0", "variant": "known", "correct": False, "truncated": True, "cost": 0.01},
+            {"model_id": "a", "pid": "1:0", "variant": "known", "correct": False, "truncated": False, "cost": 0.01},
+            {"model_id": "a", "pid": "2:0", "variant": "known", "correct": False, "truncated": True,
+             "max_tokens": MAX_TOKENS, "cost": 0.01},
+        ]
+        self.path.write_text("".join(json.dumps(a) + "\n" for a in old))
+        client = ScriptedClient(text="Answer: 0")
+        run(client, todo(problems=PROBLEMS[:3], variants=("known",)), self.path, budget=10, spent=0.03, price=PRICE)
+        self.assertEqual(client.calls, 1)  # only the reply cut off under the lower limit
+        answers = load_answers(self.path)
+        self.assertEqual(len(answers), 4)
+        self.assertAlmostEqual(spent_so_far(answers), 0.031)  # the replaced call still counts
+        current = {a["pid"]: a for a in current_answers(answers)}
+        self.assertEqual((current["0:0"]["correct"], current["0:0"]["max_tokens"]), (True, MAX_TOKENS))
+        run(client, todo(problems=PROBLEMS[:3], variants=("known",)), self.path, budget=10, spent=0.031, price=PRICE)
+        self.assertEqual(client.calls, 1)  # never asked a third time
+
     def test_fake_client_grades_against_gold(self):
         run(FakeClient(1.0, 0.0, 0, QUESTIONS), todo(), self.path, budget=10, spent=0.0, price=PRICE)
         by_variant = {}
@@ -120,7 +143,7 @@ class RunTest(unittest.TestCase):
         run(ScriptedClient(), todo(problems=PROBLEMS[:1], variants=("known",)), self.path, budget=10, spent=0.0, price=PRICE)
         line = json.loads(self.path.read_text().splitlines()[0])
         self.assertEqual(set(line), {"model_id", "pid", "variant", "extracted", "gold", "correct",
-                                     "truncated", "cost", "tokens", "ts"})
+                                     "truncated", "max_tokens", "cost", "tokens", "ts"})
 
     def test_reply_text_kept_out_of_the_public_file(self):
         # Replies often restate the problem, whose licence forbids sharing it.
@@ -150,7 +173,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(client.calls, 2)
 
     def test_request_fee_counts_in_the_estimate(self):
-        price = {"or/a": (1e-6, 7.35e-6, 0.02)}  # worst case 0.05
+        price = {"or/a": (1e-6, COMPLETION, 0.02)}  # worst case 0.05
         client = ScriptedClient(cost=None)
         spent = run(client, todo(), self.path, budget=0.12, spent=0.0, price=price)
         self.assertEqual(client.calls, 2)

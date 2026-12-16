@@ -57,7 +57,8 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
         <p className="mt-1 rounded bg-black/30 p-2 font-mono text-xs">{PROMPT}</p>
         <p className="mt-1">
           The answer is read from the last "Answer:" line (or the last number written) and compared with the
-          reference. Replies are capped at about 4,000 tokens; one cut off before the end counts as wrong.
+          reference. Replies are capped at {(evaluation.max_tokens ?? 4000).toLocaleString("en-US")} tokens, enough for most "thinking"
+          models to finish; a reply still unfinished at that point counts as wrong and is shown as "ran out of room".
         </p>
         <h3 className="mt-4 font-medium text-slate-100">What the numbers mean</h3>
         <ul className="list-disc space-y-1 pl-5">
@@ -92,7 +93,8 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
         <h3 className="mt-4 font-medium text-slate-100">Budget</h3>
         <p>
           A one-time budget of ${evaluation.budget_usd.toFixed(2)}; ${evaluation.spent_usd.toFixed(2)} spent so far.
-          A model is never asked the same question twice.
+          A model is asked a question again only when its reply was cut off by an earlier, lower token limit; the
+          newest answer counts.
         </p>
         <p className="mt-4">
           Every answer's score is public (reply texts aren't published: they often restate the licensed problems):{" "}

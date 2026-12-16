@@ -1,7 +1,8 @@
 name: Reasoning evaluation
 
 on:
-  # Once a day. Only questions a model has not answered yet are asked, within the budget.
+  # Once a day. Only questions a model has not answered yet (or whose answer was cut off by a
+  # lower token limit) are asked, within the budget.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:

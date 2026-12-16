@@ -104,8 +104,8 @@ Before adding anything, the map's own data has to be solid:
   is downloaded when the job runs.
 - Every answer is a number, so grading is automatic. Every model gets the same instructions and has
   to end with `Answer: <number>`. One try per problem, no randomness where the model allows it.
-- Answers are capped at about 4,000 tokens so "thinking" models can't run up the bill. An answer cut
-  off before the end counts as wrong, and that's shown.
+- Answers are capped at 12,000 tokens (4,000 until 16 December 2026, see below) so "thinking" models
+  can't run up the bill. An answer cut off before the end counts as wrong, and that's shown.
 
 ### Which models
 
@@ -187,3 +187,17 @@ Before adding anything, the map's own data has to be solid:
   are asked at once, so all 30 fit in the 4-hour window; the budget check sets aside the worst-case
   cost of every call in flight.
 
+## Update: replies cut off (16 December 2026)
+
+The harder problems did separate the models (62–99 % right on the 8 December run), but most of the
+gap was not reasoning. 264 of the 384 missed harder problems were replies still unfinished at the
+4,000-token cap, scored as wrong. Qwen3-14B, the model the headline said "reasons worse", was right
+80 times out of the 82 it finished; 18 of its 20 losses against DeepSeek-V4-Flash-0731 were cut-offs.
+The ranking was mostly measuring who thinks for longest.
+
+- The cap is now 12,000 tokens. Every model tested can return at least 16,000.
+- Every answer now records the cap it was asked under. An answer cut off under a lower cap than
+  today's is asked again; the newest answer to a question is the one that counts. The spend still
+  counts every call.
+- Each model's panel shows how many of its replies ran out of room, so a low score that comes from
+  long replies is told apart from wrong answers.

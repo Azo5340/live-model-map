@@ -115,6 +115,16 @@ class SummaryTest(unittest.TestCase):
     def test_spent_is_summed(self):
         self.assertAlmostEqual(self.summary(answers_for("a", 1, 1), [node("a", 1)])["spent_usd"], 0.12)
 
+    def test_question_asked_again_counts_once_with_its_newest_answer(self):
+        answers = answers_for("a", 0, 0, n=1)
+        answers[0]["truncated"] = True
+        answers.append({"model_id": "a", "pid": "0:0", "variant": "known", "correct": True, "truncated": False,
+                        "max_tokens": 12000, "cost": 0.003})
+        e = self.summary(answers, [node("a", 1)])
+        self.assertEqual((e["models"]["a"]["known"]["k"], e["models"]["a"]["known"]["n"]), (1, 1))
+        self.assertEqual(e["models"]["a"]["truncated"], 0)
+        self.assertAlmostEqual(e["spent_usd"], 0.005)  # both calls were paid for
+
     def test_underrated_needs_a_clear_win_over_a_10x_more_downloaded_model(self):
         s = self.summary(answers_for("small", 60, 60) + answers_for("big", 30, 30),
                          [node("small", 100), node("big", 10_000)])

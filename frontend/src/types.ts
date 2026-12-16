@@ -142,6 +142,8 @@ export interface EvalSummary {
   problems: number;
   /** Harder problems asked (P1 and P2 together). */
   harder?: number;
+  /** Longest reply allowed, in tokens (answers from before it was recorded had 4,000). */
+  max_tokens?: number;
   scale: "arena" | "separate";
   popularity: { spearman: number; lo: number; hi: number; n: number } | null;
   headline: string | null;

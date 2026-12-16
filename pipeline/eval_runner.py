@@ -2,7 +2,8 @@
 
 Every answer is appended to a JSONL file as soon as it arrives, so a run that
 stops (budget reached, error, timeout) loses nothing, and the next run picks
-up where it left off. Several models are asked at once (one question at a
+up where it left off. A reply cut off by a lower token limit than today's is
+asked again; the newest answer to a question is the one that counts. Several models are asked at once (one question at a
 time each); the worst-case cost of every call in flight is set aside first,
 so the budget holds however many run together.
 """
@@ -28,7 +29,8 @@ except ImportError:
     SSL_CONTEXT = ssl.create_default_context()
 
 CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
-MAX_TOKENS = 4000
+MAX_TOKENS = 12000  # room for "thinking" models to finish; most replies use far less
+FIRST_MAX_TOKENS = 4000  # the limit of answers saved before each answer recorded its own
 PROMPT_TOKENS_BOUND = 600  # our longest prompt is well under this
 MAX_FAILURES = 3  # failed calls in a row before a model is left for the next run
 RETRY_PAUSE = 10.0  # seconds, times the number of failures so far
@@ -113,6 +115,17 @@ def load_answers(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
+def current_answers(answers: list[dict]) -> list[dict]:
+    """The answer that counts for each (model, question): the newest one."""
+    latest = {(a["model_id"], a["pid"], a["variant"]): a for a in answers}
+    return list(latest.values())
+
+
+def cut_short(answer: dict) -> bool:
+    """Cut off by a lower token limit than today's, so worth asking again."""
+    return bool(answer.get("truncated")) and answer.get("max_tokens", FIRST_MAX_TOKENS) < MAX_TOKENS
+
+
 def spent_so_far(answers: list[dict]) -> float:
     return sum(a.get("cost") or 0 for a in answers)
 
@@ -129,7 +142,8 @@ def run(
     workers: int = 1,
     pause=time.sleep,
 ) -> float:
-    """Ask each (model, question) not answered yet; stop before the budget could be crossed.
+    """Ask each (model, question) not answered yet, or cut short by a lower token limit;
+    stop before the budget could be crossed.
 
     todo = [(map model id, openrouter id, question)], in the order each model should be asked.
     price[openrouter_id] = ($ per prompt token, $ per completion token, $ per request).
@@ -139,7 +153,8 @@ def run(
     Scores go to answers_path (public); the reply text, which often restates the
     problem, goes to replies.jsonl next to it (git-ignored, never published). Returns the new total spent.
     """
-    done = {(a["model_id"], a["pid"], a["variant"]) for a in load_answers(answers_path)}
+    done = {(a["model_id"], a["pid"], a["variant"]) for a in current_answers(load_answers(answers_path))
+            if not cut_short(a)}
     queues: dict[str, list[tuple[str, Question]]] = {}
     for model_id, openrouter_id, q in todo:
         if (model_id, q.pid, q.variant) not in done:
@@ -166,6 +181,7 @@ def run(
                 "gold": q.gold,
                 "correct": extracted is not None and abs(extracted - q.gold) < 1e-6 and not truncated,
                 "truncated": truncated,
+                "max_tokens": MAX_TOKENS,
                 "cost": cost,
                 "tokens": {"prompt": reply["prompt_tokens"], "completion": reply["completion_tokens"]},
                 "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
