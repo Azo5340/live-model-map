@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-24T10:30:57Z",
+ "generated_at": "2026-12-25T10:39:15Z",
  "budget_usd": 10.0,
  "spent_usd": 8.073678,
  "problems": 60,
@@ -7,9 +7,9 @@
  "max_tokens": 12000,
  "scale": "separate",
  "popularity": {
-  "spearman": -0.20153743315508021,
-  "lo": -0.5459277917716205,
-  "hi": 0.1733512334284276,
+  "spearman": -0.20020053475935828,
+  "lo": -0.5442782725592338,
+  "hi": 0.18053691275167785,
   "n": 33
  },
  "names": {
@@ -107,7 +107,7 @@
     "zai-org/GLM-4.7-Flash",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 469095
+   "downloads": 463777
   },
   "Qwen/Qwen3-14B": {
    "known": {
@@ -172,7 +172,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 376216
+   "downloads": 371263
   },
   "openai/gpt-oss-20b": {
    "known": {
@@ -238,7 +238,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 165293
+   "downloads": 162786
   },
   "zai-org/GLM-5.3-Flash": {
    "known": {
@@ -302,7 +302,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3"
    ],
-   "downloads": 92051
+   "downloads": 88276
   },
   "google/gemma-4-31B-it": {
    "known": {
@@ -362,7 +362,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 155564
+   "downloads": 152394
   },
   "Qwen/Qwen3.5-9B": {
    "known": {
@@ -423,7 +423,7 @@
     "zai-org/GLM-4.7-Flash",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 103970
+   "downloads": 102585
   },
   "Qwen/Qwen3.8-27B": {
    "known": {
@@ -489,7 +489,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 109421
+   "downloads": 107855
   },
   "Qwen/Qwen3-32B": {
    "known": {
@@ -545,7 +545,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 131698
+   "downloads": 130201
   },
   "google/gemma-4-26B-A4B-it": {
    "known": {
@@ -610,7 +610,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 92675
+   "downloads": 91357
   },
   "Qwen/Qwen3-VL-8B-Instruct": {
    "known": {
@@ -666,7 +666,7 @@
     "thinkingmachines/Inkling-2-Mini",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 86425
+   "downloads": 85201
   },
   "Qwen/Qwen3.6-35B-A3B": {
    "known": {
@@ -730,7 +730,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 106334
+   "downloads": 104913
   },
   "prism-ml/Ternary-Bonsai-2-9B-gguf": {
    "known": {
@@ -789,7 +789,7 @@
     "thinkingmachines/Inkling-2-Mini",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 94427
+   "downloads": 94727
   },
   "openai/gpt-oss-120b": {
    "known": {
@@ -857,7 +857,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 51590
+   "downloads": 50116
   },
   "Qwen/Qwen3.6-27B": {
    "known": {
@@ -918,7 +918,7 @@
     "zai-org/GLM-4.7-Flash",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 39280
+   "downloads": 37622
   },
   "Qwen/Qwen3.5-27B": {
    "known": {
@@ -970,7 +970,7 @@
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 47012
+   "downloads": 47262
   },
   "prism-ml/Ternary-Bonsai-2-27B-gguf": {
    "known": {
@@ -1035,7 +1035,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 36269
+   "downloads": 36119
   },
   "zai-org/GLM-5.2": {
    "known": {
@@ -1096,7 +1096,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 23107
+   "downloads": 23725
   },
   "Qwen/Qwen3-30B-A3B": {
    "known": {
@@ -1160,7 +1160,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 31450
+   "downloads": 30612
   },
   "google/gemma-3-4b-it": {
    "known": {
@@ -1198,7 +1198,7 @@
    "underrated": false,
    "beats": [],
    "tied_with": [],
-   "downloads": 23134
+   "downloads": 23091
   },
   "zai-org/GLM-4.7-Flash": {
    "known": {
@@ -1265,7 +1265,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 19618
+   "downloads": 19102
   },
   "deepseek-ai/DeepSeek-V3": {
    "known": {
@@ -1328,7 +1328,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 36736
+   "downloads": 36344
   },
   "deepseek-ai/DeepSeek-V4-Flash-0731": {
    "known": {
@@ -1389,7 +1389,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 23570
+   "downloads": 21325
   },
   "Qwen/Qwen3.5-35B-A3B": {
    "known": {
@@ -1454,7 +1454,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 20916
+   "downloads": 20876
   },
   "Qwen/Qwen3-30B-A3B-Instruct-2507": {
    "known": {
@@ -1518,7 +1518,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 21859
+   "downloads": 21315
   },
   "deepseek-ai/DeepSeek-V4-Flash": {
    "known": {
@@ -1583,7 +1583,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 17037
+   "downloads": 16648
   },
   "zai-org/GLM-5.3": {
    "known": {
@@ -1643,7 +1643,7 @@
     "zai-org/GLM-5.2",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 22336
+   "downloads": 22442
   },
   "meta-llama/Llama-3.2-3B-Instruct": {
    "known": {
@@ -1741,7 +1741,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 6919
+   "downloads": 6549
   },
   "deepseek-ai/DeepSeek-V4.1-Flash": {
    "known": {
@@ -1795,7 +1795,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 26924
+   "downloads": 27246
   },
   "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
    "known": {
@@ -1843,7 +1843,7 @@
     "openai/gpt-oss-20b",
     "prism-ml/Ternary-Bonsai-2-9B-gguf"
    ],
-   "downloads": 49998
+   "downloads": 49346
   },
   "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
    "known": {
@@ -1897,7 +1897,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 14386
+   "downloads": 14003
   },
   "thinkingmachines/Inkling-2-Mini": {
    "known": {
@@ -1963,7 +1963,7 @@
     "zai-org/GLM-5.3",
     "zai-org/GLM-5.3-Flash"
    ],
-   "downloads": 18423
+   "downloads": 17973
   },
   "mistralai/Mistral-Large-4-1T-A52B": {
    "known": {
@@ -2017,8 +2017,8 @@
     "prism-ml/Ternary-Bonsai-2-9B-gguf",
     "zai-org/GLM-4.7-Flash"
    ],
-   "downloads": 23608
+   "downloads": 23799
   }
  },
- "headline": "No clear link between downloads and reasoning yet (\u03c1 = -0.20, 95% CI -0.55 to 0.17, 33 models)."
+ "headline": "No clear link between downloads and reasoning yet (\u03c1 = -0.20, 95% CI -0.54 to 0.18, 33 models)."
 }
