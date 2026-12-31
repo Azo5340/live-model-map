@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T01:09:09Z",
+ "generated_at": "2026-12-31T01:19:12Z",
  "budget_usd": 10.0,
  "spent_usd": 8.084304,
  "problems": 60,
@@ -11,6 +11,15 @@
   "lo": -0.5517029763731206,
   "hi": 0.1535982814178303,
   "n": 34
+ },
+ "efficiency": {
+  "lean": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "verbose": "Qwen/Qwen3.5-35B-A3B",
+  "ratio": 8.808641975308642,
+  "lo": 7.667364016736402,
+  "hi": 9.49789029535865,
+  "lean_tokens": 243,
+  "verbose_tokens": 2140
  },
  "names": {
   "deepseek-ai/DeepSeek-V3.2": "DeepSeek-V3.2",
@@ -75,6 +84,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 276,
    "claimed_gsm8k": null,
    "quality": {
     "value": -92.08895193780165,
@@ -136,6 +146,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 1052,
    "claimed_gsm8k": null,
    "quality": {
     "value": -50.47236468867858,
@@ -201,6 +212,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 310,
    "claimed_gsm8k": null,
    "quality": {
     "value": -39.557545072369834,
@@ -267,6 +279,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 244,
    "claimed_gsm8k": null,
    "quality": {
     "value": 93.08329922085521,
@@ -332,6 +345,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 326,
    "claimed_gsm8k": null,
    "quality": {
     "value": 166.73449468468885,
@@ -393,6 +407,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 640,
    "claimed_gsm8k": null,
    "quality": {
     "value": -88.15678937635592,
@@ -454,6 +469,7 @@
    },
    "memorises": false,
    "truncated": 4,
+   "tokens": 440,
    "claimed_gsm8k": null,
    "quality": {
     "value": 12.776444062259976,
@@ -521,6 +537,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 942,
    "claimed_gsm8k": null,
    "quality": {
     "value": 267.6464051552414,
@@ -578,6 +595,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 390,
    "claimed_gsm8k": null,
    "quality": {
     "value": 38.13067984457185,
@@ -644,6 +662,7 @@
    },
    "memorises": false,
    "truncated": 6,
+   "tokens": 290,
    "claimed_gsm8k": null,
    "quality": {
     "value": -136.56888266648392,
@@ -700,6 +719,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 1851,
    "claimed_gsm8k": null,
    "quality": {
     "value": 11.824215991507291,
@@ -765,6 +785,7 @@
    },
    "memorises": false,
    "truncated": 4,
+   "tokens": 1404,
    "claimed_gsm8k": null,
    "quality": {
     "value": -115.628188954462,
@@ -824,6 +845,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 348,
    "claimed_gsm8k": null,
    "quality": {
     "value": 6.559179365243674,
@@ -893,6 +915,7 @@
    },
    "memorises": false,
    "truncated": 12,
+   "tokens": 1983,
    "claimed_gsm8k": null,
    "quality": {
     "value": -104.08980804464719,
@@ -954,6 +977,7 @@
    },
    "memorises": false,
    "truncated": 14,
+   "tokens": 2212,
    "claimed_gsm8k": null,
    "quality": {
     "value": -167.7521195173128,
@@ -1006,6 +1030,7 @@
    },
    "memorises": false,
    "truncated": 4,
+   "tokens": 480,
    "claimed_gsm8k": null,
    "quality": {
     "value": -20.43168365295016,
@@ -1071,6 +1096,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 550,
    "claimed_gsm8k": null,
    "quality": {
     "value": 145.71720760756997,
@@ -1133,6 +1159,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 1168,
    "claimed_gsm8k": null,
    "quality": {
     "value": 24.560270024750622,
@@ -1198,6 +1225,7 @@
    },
    "memorises": false,
    "truncated": 4,
+   "tokens": 306,
    "claimed_gsm8k": null,
    "quality": {
     "value": -430.52226829499915,
@@ -1236,6 +1264,7 @@
    },
    "memorises": false,
    "truncated": 2,
+   "tokens": 736,
    "claimed_gsm8k": null,
    "quality": {
     "value": -0.8961726818934914,
@@ -1304,6 +1333,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 250,
    "claimed_gsm8k": null,
    "quality": {
     "value": -51.965747611464984,
@@ -1367,6 +1397,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 372,
    "claimed_gsm8k": null,
    "quality": {
     "value": 134.0211815667538,
@@ -1429,6 +1460,7 @@
    },
    "memorises": false,
    "truncated": 4,
+   "tokens": 2140,
    "claimed_gsm8k": null,
    "quality": {
     "value": 9.356652305881985,
@@ -1495,6 +1527,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 284,
    "claimed_gsm8k": null,
    "quality": {
     "value": 83.532898238466,
@@ -1560,6 +1593,7 @@
    },
    "memorises": false,
    "truncated": 2,
+   "tokens": 401,
    "claimed_gsm8k": null,
    "quality": {
     "value": 63.20814709514055,
@@ -1626,6 +1660,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 305,
    "claimed_gsm8k": null,
    "quality": {
     "value": 164.12757183053515,
@@ -1687,6 +1722,7 @@
    },
    "memorises": false,
    "truncated": 1,
+   "tokens": 214,
    "claimed_gsm8k": null,
    "quality": {
     "value": -600.7027992206166,
@@ -1725,6 +1761,7 @@
    },
    "memorises": false,
    "truncated": 3,
+   "tokens": 387,
    "claimed_gsm8k": null,
    "quality": {
     "value": 186.19164100405087,
@@ -1786,6 +1823,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 288,
    "claimed_gsm8k": null,
    "quality": {
     "value": 277.2423291727383,
@@ -1841,6 +1879,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 266,
    "claimed_gsm8k": null,
    "quality": {
     "value": -187.67228030008582,
@@ -1889,6 +1928,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 243,
    "claimed_gsm8k": null,
    "quality": {
     "value": 264.46363490430355,
@@ -1944,6 +1984,7 @@
    },
    "memorises": false,
    "truncated": 2,
+   "tokens": 536,
    "claimed_gsm8k": null,
    "quality": {
     "value": 64.94626940721999,
@@ -2011,6 +2052,7 @@
    },
    "memorises": false,
    "truncated": 12,
+   "tokens": 644,
    "claimed_gsm8k": null,
    "quality": {
     "value": -156.19384368083408,
@@ -2065,6 +2107,7 @@
    },
    "memorises": false,
    "truncated": 0,
+   "tokens": 285,
    "claimed_gsm8k": null,
    "quality": {
     "value": 228.57692421917673,
@@ -2098,5 +2141,5 @@
    "downloads": 20674
   }
  },
- "headline": "No clear link between downloads and reasoning yet (\u03c1 = -0.23, 95% CI -0.55 to 0.15, 34 models)."
+ "headline": "Same accuracy, 8.8\u00d7 the tokens (95% CI 7.7\u20139.5\u00d7): Qwen3.5-35B-A3B writes 2,140 per answer, DeepSeek-V4.1-Flash-1017 243."
 }
