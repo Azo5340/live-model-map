@@ -7,16 +7,7 @@ cost_per_1k_tokens is a blended price: 3 input tokens for 1 output token,
 in USD per 1,000 tokens.
 """
 
-import json
-import ssl
-import urllib.error
-import urllib.request
-
-try:
-    import certifi
-    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    SSL_CONTEXT = ssl.create_default_context()
+from web import NETWORK_ERRORS, get_json
 
 OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
 
@@ -32,12 +23,6 @@ def _blended_cost_per_1k(pricing: dict) -> float | None:
     return round((3 * prompt + completion) / 4 * 1000, 6)
 
 
-def _get_json(url: str, timeout: float = 30):
-    request = urllib.request.Request(url, headers={"User-Agent": "live-model-map/0.1"})
-    with urllib.request.urlopen(request, timeout=timeout, context=SSL_CONTEXT) as resp:
-        return json.load(resp)
-
-
 def fetch_status(openrouter_id: str) -> tuple[str, str, float] | None:
     """Availability of a model across the providers serving it on OpenRouter.
 
@@ -49,8 +34,8 @@ def fetch_status(openrouter_id: str) -> tuple[str, str, float] | None:
     """
     # Keep any ":free" suffix: free-only models have no endpoints under the bare slug.
     try:
-        endpoints = _get_json(f"{OPENROUTER_MODELS}/{openrouter_id}/endpoints", timeout=15)["data"]["endpoints"]
-    except (urllib.error.URLError, TimeoutError, KeyError, TypeError, json.JSONDecodeError):
+        endpoints = get_json(f"{OPENROUTER_MODELS}/{openrouter_id}/endpoints", timeout=15)["data"]["endpoints"]
+    except (*NETWORK_ERRORS, KeyError, TypeError):
         return None
     if not endpoints:
         return "down", "No provider serves this model on OpenRouter", 0.0
@@ -73,24 +58,29 @@ def fetch_status(openrouter_id: str) -> tuple[str, str, float] | None:
     return "down", detail, availability
 
 
-def fetch_openrouter() -> dict[str, dict]:
-    """Return {hugging face repo id (lowercase): {"cost_per_1k_tokens", "context_window", "openrouter_id"}}."""
-    catalogue = _get_json(OPENROUTER_MODELS)["data"]
+def by_hf_repo(catalogue: list[dict], describe) -> dict[str, dict]:
+    """{hugging face repo id (lowercase): describe(entry)} for the catalogue's open models.
 
+    describe returns a dict with "openrouter_id", or None to skip the entry. A model
+    can be listed twice ("x/y" and "x/y:free"): the paid listing wins, so a free
+    tier with tight rate limits never stands for the model.
+    """
     by_repo: dict[str, dict] = {}
     for entry in catalogue:
         repo = entry.get("hugging_face_id")
-        if not repo:
+        info = describe(entry) if repo else None
+        if info is None:
             continue
-        info = {
-            "cost_per_1k_tokens": _blended_cost_per_1k(entry.get("pricing") or {}),
-            "context_window": entry.get("context_length"),
-            "openrouter_id": entry["id"],
-        }
-        key = repo.lower()
-        # A model can be listed several times (e.g. "x/y" and "x/y:free");
-        # keep the paid listing so the map doesn't show a free tier as the price.
-        current = by_repo.get(key)
+        current = by_repo.get(repo.lower())
         if current is None or current["openrouter_id"].endswith(":free"):
-            by_repo[key] = info
+            by_repo[repo.lower()] = info
     return by_repo
+
+
+def fetch_openrouter() -> dict[str, dict]:
+    """Return {hugging face repo id (lowercase): {"cost_per_1k_tokens", "context_window", "openrouter_id"}}."""
+    return by_hf_repo(get_json(OPENROUTER_MODELS)["data"], lambda entry: {
+        "cost_per_1k_tokens": _blended_cost_per_1k(entry.get("pricing") or {}),
+        "context_window": entry.get("context_length"),
+        "openrouter_id": entry["id"],
+    })

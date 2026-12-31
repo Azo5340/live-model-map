@@ -1,4 +1,3 @@
-import io
 import json
 import sys
 import unittest
@@ -64,10 +63,8 @@ class LoadProblemsTest(unittest.TestCase):
 class FetchTest(unittest.TestCase):
     def test_server_error_is_retried(self):
         error = urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)
-        ok = mock.MagicMock()
-        ok.__enter__.return_value = io.BytesIO(b'{"id": 1}\n')
         pauses = []
-        with mock.patch.object(eval_problems.urllib.request, "urlopen", side_effect=[error, ok]):
+        with mock.patch.object(eval_problems, "fetch", side_effect=[error, b'{"id": 1}\n']):
             self.assertEqual(eval_problems._get_with_retries("https://x", pause=pauses.append), '{"id": 1}\n')
         self.assertEqual(len(pauses), 1)
 
@@ -80,7 +77,7 @@ class FetchTest(unittest.TestCase):
 
     def test_gives_up_after_the_last_attempt(self):
         error = urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)
-        with mock.patch.object(eval_problems.urllib.request, "urlopen", side_effect=[error] * 2):
+        with mock.patch.object(eval_problems, "fetch", side_effect=[error] * 2):
             with self.assertRaises(urllib.error.HTTPError):
                 eval_problems._get_with_retries("https://x", attempts=2, pause=lambda s: None)
 

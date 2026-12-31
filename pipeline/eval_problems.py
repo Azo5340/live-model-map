@@ -14,21 +14,13 @@ only problem IDs are stored; the text is downloaded when the job runs, from
 the dataset's own files at one fixed revision, so the problems never change.
 """
 
-import http.client
 import json
 import random
 import re
 import time
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
 
-try:
-    import certifi
-    import ssl
-    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    SSL_CONTEXT = None
+from web import NETWORK_ERRORS, fetch
 
 # The dataset's files, pinned to one revision (the Hub's file CDN, not the flaky dataset server).
 DATA_URL = ("https://huggingface.co/datasets/apple/GSM-Symbolic/resolve/"
@@ -87,18 +79,12 @@ def extract_answer(reply: str) -> float | None:
 
 def _get_with_retries(url: str, attempts: int = 4, pause=time.sleep) -> str:
     """A download that fails for a moment is tried again after a pause."""
-    request = urllib.request.Request(url, headers={"User-Agent": "live-model-map/0.1"})
-
-    def get() -> str:
-        with urllib.request.urlopen(request, timeout=60, context=SSL_CONTEXT) as resp:
-            return resp.read().decode("utf-8")
-
     for attempt in range(1, attempts):
         try:
-            return get()
-        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, UnicodeDecodeError):
+            return fetch(url, 60).decode("utf-8")
+        except NETWORK_ERRORS:
             pause(15 * attempt)
-    return get()  # last attempt: its error, if any, stops the run
+    return fetch(url, 60).decode("utf-8")  # last attempt: its error, if any, stops the run
 
 
 def _fetch_rows(config: str = "main") -> list[dict]:

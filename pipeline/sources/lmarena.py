@@ -8,16 +8,9 @@ are identical once case and punctuation are ignored ("Llama 3.1 8B Instruct" ↔
 base model, so some models stay without a rating rather than get a wrong one.
 """
 
-import json
 import re
-import ssl
-import urllib.request
 
-try:
-    import certifi
-    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    SSL_CONTEXT = ssl.create_default_context()
+from web import get_json
 
 ROWS_URL = (
     "https://datasets-server.huggingface.co/rows?dataset=lmarena-ai/leaderboard-dataset"
@@ -30,17 +23,11 @@ def normalize_name(name: str) -> str:
     return re.sub(r"[^a-z0-9.]", "", name.lower())
 
 
-def _get_json(url: str):
-    request = urllib.request.Request(url, headers={"User-Agent": "live-model-map/0.1"})
-    with urllib.request.urlopen(request, timeout=60, context=SSL_CONTEXT) as resp:
-        return json.load(resp)
-
-
 def fetch_ratings() -> dict:
     """{"date": leaderboard date, "ratings": {normalized name: {...}}} for the overall text arena."""
     overall, seen_overall = [], False
     for page in range(MAX_PAGES):
-        data = _get_json(ROWS_URL.format(offset=page * 100))
+        data = get_json(ROWS_URL.format(offset=page * 100), timeout=60)
         rows = [r["row"] for r in data["rows"]]
         page_overall = [r for r in rows if r.get("category") == "overall"]
         overall += page_overall

@@ -5,41 +5,31 @@ declared base model (cardData.base_model), which becomes parent_model_id.
 Parents (and grandparents) are fetched too so the lineage links show up.
 
 Price (and a fallback context window) comes from OpenRouter's public catalogue,
-matched on the Hugging Face repo id; see openrouter_source.py.
+matched on the Hugging Face repo id; see openrouter.py.
 
 Not provided by either source: speed, latency, ELO, live requests. Those fields
 stay empty. The Hub's "downloads" counter covers the last 30 days, so
 download_count_24h is an estimate (downloads / 30).
 
-Standard library only (plus certifi if installed, for HTTPS certificates).
 Set HF_TOKEN to raise rate limits and read gated model configs.
 """
 
-import json
 import os
-import ssl
 import urllib.error
 import urllib.parse
-import urllib.request
+
+from web import NETWORK_ERRORS, get_json
 
 HF_API = "https://huggingface.co/api/models"
 HF_TOKEN = os.getenv("HF_TOKEN")
 EXPAND = ["author", "createdAt", "downloads", "cardData", "likes"]
 
-try:
-    import certifi
-    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    SSL_CONTEXT = ssl.create_default_context()
-
 
 def _get_json(url: str, timeout: float = 20):
-    headers = {"Accept": "application/json", "User-Agent": "live-model-map/0.1"}
+    headers = {"Accept": "application/json"}
     if HF_TOKEN:
         headers["Authorization"] = f"Bearer {HF_TOKEN}"
-    request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=timeout, context=SSL_CONTEXT) as resp:
-        return json.load(resp)
+    return get_json(url, timeout, headers)
 
 
 def _query(params: dict) -> str:
@@ -114,7 +104,7 @@ def get_context_window(repo_id: str) -> int | None:
             for key in ("max_position_embeddings", "n_positions", "max_sequence_length", "seq_length"):
                 if value is None and isinstance(cfg.get(key), int):
                     value = cfg[key]
-    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, AttributeError):
+    except (*NETWORK_ERRORS, AttributeError):
         pass
     _context_cache[repo_id] = value
     return value

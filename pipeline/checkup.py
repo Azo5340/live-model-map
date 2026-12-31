@@ -16,20 +16,18 @@
 
 import argparse
 import json
-import sys
 import time
 import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "sources"))
+from sources import huggingface as hf
+from sources.lmarena import fetch_ratings, normalize_name
+from sources.openrouter import fetch_openrouter, fetch_status
+from web import NETWORK_ERRORS, get_json
 
-import hf_collector as hf  # noqa: E402
-from lmarena_source import fetch_ratings, normalize_name  # noqa: E402
-from openrouter_source import SSL_CONTEXT, fetch_openrouter, fetch_status  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
 
 OVERRIDES_FILE = Path(__file__).with_name("status_overrides.json")
 STATUSES = {"operational", "degraded", "down", "security_incident", "unknown"}
@@ -63,18 +61,13 @@ def parse(ts: str) -> datetime:
 # --- previous state ---------------------------------------------------------
 
 def _fetch_previous(url: str, name: str):
-    request = urllib.request.Request(
-        f"{url.rstrip('/')}/{name}.json?t={int(time.time())}",
-        headers={"User-Agent": "live-model-map/0.1"},
-    )
     try:
-        with urllib.request.urlopen(request, timeout=30, context=SSL_CONTEXT) as resp:
-            return json.load(resp)
+        return get_json(f"{url.rstrip('/')}/{name}.json?t={int(time.time())}")
     except urllib.error.HTTPError as e:
         if e.code == 404:  # site not published yet: first run
             return None
         raise SystemExit(f"Could not read the previous state ({name}.json, HTTP {e.code}): pass cancelled.")
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+    except NETWORK_ERRORS as e:
         # Never start from scratch because of a network blip: that would wipe the history.
         raise SystemExit(f"Could not read the previous state ({name}.json): {e}. Pass cancelled.")
 
@@ -354,7 +347,7 @@ def checkup(out: Path, previous_url: str | None) -> dict:
         else:  # OpenRouter unreachable this pass: keep what we had
             m["metrics"]["availability_pct"] = previous_metrics.get("availability_pct")
 
-        # LMArena rating, matched on the model name (see sources/lmarena_source.py).
+        # LMArena rating, matched on the model name (see pipeline/sources/lmarena.py).
         if arena is not None:
             entry = arena["ratings"].get(normalize_name(m["name"]))
             m["metrics"]["elo_score"] = entry["rating"] if entry else None

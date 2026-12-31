@@ -14,31 +14,20 @@
 import argparse
 import json
 import os
-import sys
 import tempfile
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 from eval_problems import load_harder, load_problems
-from eval_runner import (
-    SSL_CONTEXT, FakeClient, OpenRouterClient, current_answers, cut_short, load_answers, run, spent_so_far,
-)
+from eval_runner import FakeClient, OpenRouterClient, current_answers, cut_short, load_answers, run, spent_so_far
 from eval_summary import summarize
+from sources.huggingface import HF_API
+from sources.openrouter import OPENROUTER_MODELS, by_hf_repo
+from web import NETWORK_ERRORS, get_json
 
-OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
-HF_API = "https://huggingface.co/api/models"
 DEFAULT_BUDGET = 10.0
-
-
-def _get_json(url: str, timeout: float = 60):
-    request = urllib.request.Request(url, headers={"User-Agent": "live-model-map/0.1"})
-    context = None if url.startswith("file:") else SSL_CONTEXT
-    with urllib.request.urlopen(request, timeout=timeout, context=context) as resp:
-        return json.load(resp)
 
 
 def budget_from(arg: float | None) -> float:
@@ -54,21 +43,16 @@ def fetch_catalogue() -> dict[str, dict]:
     Paid listings are preferred over ":free" ones, which have tight rate limits.
     Hidden reasoning tokens are priced at the higher of the completion and reasoning rates.
     """
-    out: dict[str, dict] = {}
-    for entry in _get_json(OPENROUTER_MODELS)["data"]:
-        repo = entry.get("hugging_face_id")
+    def describe(entry: dict) -> dict | None:
         pricing = entry.get("pricing") or {}
         try:
             completion = max(float(pricing["completion"]), float(pricing.get("internal_reasoning") or 0))
             price = (float(pricing["prompt"]), completion, float(pricing.get("request") or 0))
         except (KeyError, TypeError, ValueError):
-            continue
-        if not repo or min(price) < 0:
-            continue
-        current = out.get(repo.lower())
-        if current is None or current["openrouter_id"].endswith(":free"):
-            out[repo.lower()] = {"openrouter_id": entry["id"], "price": price}
-    return out
+            return None
+        return {"openrouter_id": entry["id"], "price": price} if min(price) >= 0 else None
+
+    return by_hf_repo(get_json(OPENROUTER_MODELS, timeout=60)["data"], describe)
 
 
 def claimed_gsm8k(card_data: dict) -> float | None:
@@ -90,8 +74,8 @@ def fetch_claimed(model_ids: list[str]) -> dict[str, float | None]:
     claimed = {}
     for mid in model_ids:
         try:
-            card = _get_json(f"{HF_API}/{urllib.parse.quote(mid)}?expand[]=cardData", timeout=30).get("cardData") or {}
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            card = get_json(f"{HF_API}/{urllib.parse.quote(mid)}?expand[]=cardData").get("cardData") or {}
+        except NETWORK_ERRORS:
             card = {}
         claimed[mid] = claimed_gsm8k(card)
     return claimed
@@ -110,7 +94,7 @@ def main(argv: list[str] | None = None) -> Path:
 
     out = Path(args.out) if args.out else (Path(tempfile.mkdtemp()) if args.dry_run else Path("eval"))
     budget = budget_from(args.budget)
-    nodes = _get_json(args.models_url)["nodes"]
+    nodes = get_json(args.models_url, timeout=60)["nodes"]
     catalogue = fetch_catalogue()
     served = [n for n in nodes if n["id"].lower() in catalogue]
     served.sort(key=lambda n: -((n.get("usage") or {}).get("download_count_24h") or 0))
@@ -156,5 +140,4 @@ def main(argv: list[str] | None = None) -> Path:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()
