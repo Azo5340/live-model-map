@@ -3,6 +3,10 @@
 Everything a score on the map is shown with: margins of error, "is this gap
 real or luck?", rank correlation between downloads and quality, and the
 Bradley-Terry scale that puts our results next to LMArena's.
+
+Answers to versions of one problem depend on each other, so the tests and
+intervals that compare answers take cluster labels (one per answer) and treat
+each cluster, not each answer, as one independent piece of evidence.
 """
 
 import math
@@ -10,7 +14,7 @@ import random
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """95 % margin of error for k right answers out of n (Wilson interval)."""
+    """95% margin of error for k right answers out of n (Wilson interval)."""
     if n == 0:
         return 0.0, 1.0
     p = k / n
@@ -34,25 +38,64 @@ def mcnemar_p(b: int, c: int) -> float:
     return min(1.0, 2 * tail)
 
 
-def _percentiles(values: list[float]) -> tuple[float, float]:
+def sign_flip_p(diffs: list[int]) -> float:
+    """Exact two-sided p-value of a cluster sign-flip test.
+
+    diffs[c] = in cluster c, answers model A got right and B wrong, minus the
+    reverse. Under "no real difference" A and B are interchangeable within a
+    cluster, so each cluster's difference is as likely to be negative as
+    positive: the observed total is compared with all 2^n sign choices of the n
+    non-zero differences, counted exactly by dynamic programming over their
+    sums. With one answer per cluster this is the exact McNemar test.
+    """
+    sizes = [abs(d) for d in diffs if d]
+    total = sum(sizes)
+    observed = abs(sum(diffs))
+    ways = [1] + [0] * total  # ways[t]: sign choices whose positive differences add up to t
+    for size in sizes:
+        ways = [w + (ways[t - size] if t >= size else 0) for t, w in enumerate(ways)]
+    # A choice with positive part t has total t - (total - t) = 2t - total.
+    extreme = sum(w for t, w in enumerate(ways) if abs(2 * t - total) >= observed)
+    return extreme / 2 ** len(sizes)
+
+
+def percentiles(values: list[float]) -> tuple[float, float]:
+    """The 2.5th and 97.5th percentiles: a 95% interval from bootstrap samples."""
     values = sorted(values)
     last = len(values) - 1
     return values[round(0.025 * last)], values[round(0.975 * last)]
 
 
-def paired_bootstrap_diff(
-    a: list[bool], b: list[bool], iters: int = 2000, seed: int = 0
+def _groups(clusters: list) -> list[list[int]]:
+    """Answer indices grouped by cluster label, in order of first appearance."""
+    groups: dict = {}
+    for i, label in enumerate(clusters):
+        groups.setdefault(label, []).append(i)
+    return list(groups.values())
+
+
+def cluster_bootstrap_diff(
+    a: list[bool], b: list[bool], clusters: list, iters: int = 2000, seed: int = 0
 ) -> tuple[float, float, float]:
-    """mean(a) - mean(b) on the same problems, with a 95 % bootstrap interval."""
-    n = len(a)
-    if n == 0:
+    """mean(a) - mean(b) on the same answers, with a 95% interval from resampling whole clusters.
+
+    clusters[i] labels answer i's cluster. Each resample draws as many clusters as
+    there are, with replacement, and divides their summed differences by their
+    number of answers.
+    """
+    if not a:
         return 0.0, 0.0, 0.0
-    diffs = [int(x) - int(y) for x, y in zip(a, b)]
-    mean = sum(diffs) / n
+    groups = _groups(clusters)
+    sums = [sum(int(a[i]) - int(b[i]) for i in g) for g in groups]
+    sizes = [len(g) for g in groups]
+    k = len(groups)
     rng = random.Random(seed)
-    samples = [sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(iters)]
-    lo, hi = _percentiles(samples)
-    return mean, lo, hi
+    samples = []
+    for _ in range(iters):
+        picks = [rng.randrange(k) for _ in range(k)]
+        samples.append(sum(sums[c] for c in picks) / sum(sizes[c] for c in picks))
+    lo, hi = percentiles(samples)
+    return sum(sums) / len(a), lo, hi
 
 
 def median(values: list[float]) -> float:
@@ -61,20 +104,24 @@ def median(values: list[float]) -> float:
     return float(s[mid]) if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
 
 
-def paired_bootstrap_ratio(
-    a: list[float], b: list[float], iters: int = 1000, seed: int = 0
+def cluster_bootstrap_ratio(
+    a: list[float], b: list[float], clusters: list, iters: int = 1000, seed: int = 0
 ) -> tuple[float, float, float]:
-    """median(b) / median(a) on the same problems, with a 95 % bootstrap interval."""
-    n = len(a)
-    if n == 0 or median(a) <= 0:
+    """median(b) / median(a) on the same answers, with a 95% interval from resampling whole clusters."""
+    if not a or median(a) <= 0:
         return 0.0, 0.0, 0.0
+    groups = _groups(clusters)
+    a_groups = [[a[i] for i in g] for g in groups]
+    b_groups = [[b[i] for i in g] for g in groups]
+    k = len(groups)
     rng = random.Random(seed)
     samples = []
     for _ in range(iters):
-        idx = [rng.randrange(n) for _ in range(n)]
-        lean = median([a[i] for i in idx])
-        samples.append(median([b[i] for i in idx]) / lean if lean > 0 else float("inf"))
-    lo, hi = _percentiles(samples)
+        picks = [rng.randrange(k) for _ in range(k)]
+        lean = median([v for c in picks for v in a_groups[c]])
+        verbose = median([v for c in picks for v in b_groups[c]])
+        samples.append(verbose / lean if lean > 0 else float("inf"))
+    lo, hi = percentiles(samples)
     return median(b) / median(a), lo, hi
 
 
@@ -119,7 +166,7 @@ def bootstrap_spearman(
     for _ in range(iters):
         idx = [rng.randrange(n) for _ in range(n)]
         samples.append(spearman([x[i] for i in idx], [y[i] for i in idx]))
-    lo, hi = _percentiles(samples)
+    lo, hi = percentiles(samples)
     return rho, lo, hi
 
 
@@ -135,34 +182,44 @@ def fit_linear(x: list[float], y: list[float]) -> tuple[float, float]:
 def bradley_terry(wins: dict[tuple[str, str], int], iters: int = 500) -> dict[str, float]:
     """Strength of each model from head-to-head wins, on an Elo-like scale centred on 0.
 
-    wins[(a, b)] = problems a got right and b got wrong. Solved with the
-    minorise-maximise updates of Hunter (2004). Every pair that met gets half a
-    win each way, so a model that never won still gets a finite score.
+    wins[(a, b)] = problems a got right and b got wrong; a listed pair has met,
+    even with 0 wins. Every pair that met gets half a win each way, so a model
+    that never won still gets a finite score. Solved with the iteration of
+    Newman (2023), which reaches the same maximum-likelihood strengths as the
+    minorise-maximise updates of Hunter (2004) in far fewer steps.
     """
     players = sorted({p for pair in wins for p in pair})
-    w: dict[tuple[str, str], float] = {pair: float(count) for pair, count in wins.items()}
-    for a, b in {(min(a, b), max(a, b)) for a, b in wins}:
-        w[(a, b)] = w.get((a, b), 0.0) + 0.5
-        w[(b, a)] = w.get((b, a), 0.0) + 0.5
-    total_wins = {p: sum(v for (a, _), v in w.items() if a == p) for p in players}
-    games = {}
-    for (a, b), v in w.items():
-        key = (min(a, b), max(a, b))
-        games[key] = games.get(key, 0.0) + v
-    opponents: dict[str, list[tuple[str, float]]] = {p: [] for p in players}
-    for (a, b), n in games.items():
-        opponents[a].append((b, n))
-        opponents[b].append((a, n))
-    strength = {p: 1.0 for p in players}
+    if not players:
+        return {}
+    n = len(players)
+    index = {p: i for i, p in enumerate(players)}
+    w = [[0.0] * n for _ in range(n)]
+    met = set()
+    for (a, b), count in wins.items():
+        i, j = index[a], index[b]
+        w[i][j] += count
+        met.add((min(i, j), max(i, j)))
+    for i, j in met:
+        w[i][j] += 0.5
+        w[j][i] += 0.5
+    opponents = [[j for j in range(n) if (min(i, j), max(i, j)) in met] for i in range(n)]
+    won = [[w[i][j] for j in opponents[i]] for i in range(n)]
+    lost = [[w[j][i] for j in opponents[i]] for i in range(n)]
+    strength = [1.0] * n
     for _ in range(iters):
-        new = {}
-        for p in players:
-            denom = sum(n / (strength[p] + strength[o]) for o, n in opponents[p])
-            new[p] = total_wins[p] / denom if denom else strength[p]
-        mean_log = sum(math.log(v) for v in new.values()) / len(new)
-        new = {p: v / math.exp(mean_log) for p, v in new.items()}
-        converged = max(abs(new[p] - strength[p]) for p in players) < 1e-9
-        strength = new
-        if converged:
+        before = strength[:]
+        # One model at a time, each update using the others' newest strengths: updating them
+        # all at once can swing back and forth for ever (two models never settle).
+        for i in range(n):
+            si = strength[i]
+            num = den = 0.0
+            for j, w_ij, w_ji in zip(opponents[i], won[i], lost[i]):
+                sj = strength[j]
+                num += w_ij * sj / (si + sj)
+                den += w_ji / (si + sj)
+            strength[i] = num / den
+        scale = math.exp(sum(math.log(v) for v in strength) / n)
+        strength = [v / scale for v in strength]
+        if max(abs(x - y) for x, y in zip(strength, before)) < 1e-9:
             break
-    return {p: 400 * math.log10(strength[p]) for p in players}
+    return {p: 400 * math.log10(strength[index[p]]) for p in players}

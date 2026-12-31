@@ -21,6 +21,12 @@ class AnswerTest(unittest.TestCase):
     def test_answer_line_wins(self):
         self.assertEqual(extract_answer("so 3+4=7\nAnswer: 12"), 12.0)
 
+    def test_last_answer_line_wins(self):
+        self.assertEqual(extract_answer("Answer: 5\nWait, I misread.\nAnswer: 7"), 7.0)
+
+    def test_last_number_without_an_answer_line(self):
+        self.assertEqual(extract_answer("3 apples plus 4 apples make 7"), 7.0)
+
     def test_money_and_commas(self):
         self.assertEqual(extract_answer("The total is $1,250.50."), 1250.5)
 
@@ -41,10 +47,9 @@ class AnswerTest(unittest.TestCase):
 
 
 class LoadProblemsTest(unittest.TestCase):
-    def test_sample_is_stable(self):
-        first = [p.pid for p in load_problems(2, 7, rows=FAKE_ROWS)]
-        self.assertEqual(first, [p.pid for p in load_problems(2, 7, rows=FAKE_ROWS)])
-        self.assertEqual(len(first), 2)
+    def test_sample_never_changes(self):
+        # Pinned: a change to the sampling would silently swap the problems every model was asked.
+        self.assertEqual([p.pid for p in load_problems(3, rows=FAKE_ROWS)], ["101:0", "102:0", "103:0"])
 
     def test_pairs_known_and_modified(self):
         p = next(p for p in load_problems(5, 7, rows=FAKE_ROWS) if p.pid == "102:0")
@@ -83,9 +88,10 @@ class FetchTest(unittest.TestCase):
 
 
 class LoadHarderTest(unittest.TestCase):
-    def test_both_levels_hardest_first(self):
-        questions = load_harder(2, 7, rows={"p1": FAKE_ROWS, "p2": FAKE_ROWS[:3]})
-        self.assertEqual([q.variant for q in questions], ["p2", "p2", "p1", "p1"])
+    def test_both_levels_hardest_first_and_never_changing(self):
+        questions = load_harder(2, rows={"p1": FAKE_ROWS, "p2": FAKE_ROWS[:3]})
+        self.assertEqual([(q.pid, q.variant) for q in questions],
+                         [("100:0", "p2"), ("101:0", "p2"), ("101:0", "p1"), ("102:0", "p1")])
 
     def test_harder_version_is_asked_with_its_own_answer(self):
         q = next(q for q in load_harder(5, 7, rows={"p1": FAKE_ROWS}) if q.pid == "103:0")

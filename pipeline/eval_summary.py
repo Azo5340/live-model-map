@@ -1,44 +1,76 @@
 """Turns raw answers into the numbers the site shows (eval.json).
 
-Only claims the statistics support are made: "remembers answers" needs a drop
-that is clearly more than chance, "tied" means the gap could be luck,
-"underrated" needs a clear win over a model downloaded 10x more, and the
-headline is only written when one of its rules actually holds. Both "remembers"
-and "underrated" tighten their threshold for the number of tests made
-(Bonferroni), so testing many models doesn't produce flags by luck.
+Only claims the statistics support are made: "memorises" needs a score with new
+names and numbers clearly below the score on the originals, "tied" means the gap
+could be luck, "underrated" needs a clear win over a model downloaded 10× more,
+and the headline is only written when one of its rules actually holds. Both
+"memorises" and "underrated" tighten their threshold for the number of tests
+made (Bonferroni), so testing many models doesn't produce flags by luck.
+
+The versions of one problem aren't independent evidence (see cluster_of): two
+models are compared with an exact sign-flip test on their per-problem
+differences, and the intervals that compare models (accuracy edge, token ratio,
+combined score) resample whole problems. A single model's score keeps a Wilson
+interval over its answers.
 
 Efficiency: how many tokens a model writes per answer (median, hidden
 reasoning included). For anyone running a model, that is waiting time and
-compute. Two models only count as equally accurate when the gap between them
-could be luck, and a token gap is only reported when its 95 % interval is
-clearly above MIN_TOKEN_RATIO.
+compute. A token gap is only reported between two models that answered every
+question and are both among the most accurate (the best model or tied with it),
+when the verbose one is no more accurate (the 95% upper bound of its accuracy
+edge over the lean one is at most MAX_ACCURACY_EDGE), and both the token ratio
+and its 95% lower bound are at least MIN_TOKEN_RATIO.
 """
 
 import random
+from collections import Counter
 
 from eval_runner import MAX_TOKENS, current_answers
 from eval_stats import (
-    bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, median, paired_bootstrap_diff, paired_bootstrap_ratio,
-    spearman, wilson,
+    bootstrap_spearman, bradley_terry, cluster_bootstrap_diff, cluster_bootstrap_ratio, fit_linear, mcnemar_p, median,
+    percentiles, sign_flip_p, spearman, wilson,
 )
 
 MIN_FOR_MEMORISES = 30  # answers per set before a drop can be called
 MIN_ARENA_OVERLAP = 5  # models with both scores before putting them on one scale
 MIN_ARENA_AGREEMENT = 0.5  # rank correlation between the two scales needed to merge them
 MIN_FOR_POPULARITY = 10  # models with a quality score before correlating with downloads
-MIN_SHARED_FOR_BEATS = 30  # problems both models answered before one can clearly beat the other
+MIN_SHARED_FOR_BEATS = 30  # questions both models answered before one can clearly beat the other
 DOWNLOAD_GAP = 10  # "underrated": clearly beats a model with at least this many times its downloads
 PAIRED = ("known", "modified")
 HARDER = ("p1", "p2")
-QUALITY_RESAMPLES = 200
-MIN_TOKEN_RATIO = 2.0  # "same accuracy, N× the tokens" only when the interval is above this
-MIN_FOR_EFFICIENCY = 100  # answers a model needs before its token use is compared
+QUALITY_RESAMPLES = 1000
+MIN_TOKEN_RATIO = 2.0  # "N× the tokens" only when the ratio and its 95% lower bound are at least this
+MAX_ACCURACY_EDGE = 0.02  # "no more accurate": the verbose model's edge has a 95% upper bound at most this
+MIN_FOR_EFFICIENCY = 100  # questions in the full set before token use is compared
+
+
+def cluster_of(pid: str) -> str:
+    """The unit the tests and intervals treat as independent: one GSM8K problem.
+
+    A pid is "<GSM8K problem id>:<instance>". The original ("known"), the same
+    problem with new names and numbers ("modified") and its harder versions ("p1",
+    "p2") all come from that GSM8K problem, so a model that gets one right tends
+    to get the others right. Their answers are tested as one cluster and
+    resampled together.
+    """
+    return pid.split(":")[0]
 
 
 def _score(answers: list[dict]) -> dict:
     k, n = sum(a["correct"] for a in answers), len(answers)
     lo, hi = wilson(k, n)
     return {"k": k, "n": n, "lo": lo, "hi": hi}
+
+
+def _compare(x: dict[tuple, bool], y: dict[tuple, bool]) -> tuple[int, list[int]]:
+    """Questions both models answered, and per cluster how many more of them x got right than y."""
+    shared = x.keys() & y.keys()
+    net: dict[str, int] = {}
+    for item in shared:
+        cluster = cluster_of(item[0])
+        net[cluster] = net.get(cluster, 0) + x[item] - y[item]
+    return len(shared), list(net.values())
 
 
 def _wins(correct: dict[str, dict[tuple, bool]], items: list[tuple]) -> dict[tuple[str, str], int]:
@@ -61,24 +93,35 @@ def _wins(correct: dict[str, dict[tuple, bool]], items: list[tuple]) -> dict[tup
 
 
 def _measured_quality(correct: dict[str, dict[tuple, bool]]) -> dict[str, tuple[float, float, float]]:
-    """Bradley-Terry score per model, with a 95 % interval from resampling problems."""
+    """Bradley-Terry score per model, with a 95% interval from resampling problems (see cluster_of)."""
     if len(correct) < 2:
         return {}
     items = sorted({item for c in correct.values() for item in c})
     point = bradley_terry(_wins(correct, items))
-    pids = sorted({pid for pid, _ in items})
-    by_pid = {pid: [it for it in items if it[0] == pid] for pid in pids}
+    by_cluster: dict[str, list[tuple]] = {}
+    for item in items:
+        by_cluster.setdefault(cluster_of(item[0]), []).append(item)
+    # Head-to-head counts per cluster, worked out once: a resample only adds them up.
+    per_cluster = [_wins(correct, group) for group in by_cluster.values()]
+    nonzero = [[(pair, count) for pair, count in w.items() if count] for w in per_cluster]
+    # Pairs that answered a common question in every cluster meet in every resample;
+    # the others meet only when a cluster they share is drawn.
+    met = set().union(*per_cluster)
+    always = {pair for pair in met if all(pair in w for w in per_cluster)}
+    sometimes = met - always
     rng = random.Random(0)
     samples: dict[str, list[float]] = {m: [] for m in point}
     for _ in range(QUALITY_RESAMPLES):
-        resampled = [it for _ in pids for it in by_pid[pids[rng.randrange(len(pids))]]]
-        for m, v in bradley_terry(_wins(correct, resampled), iters=200).items():
+        drawn = Counter(rng.randrange(len(per_cluster)) for _ in per_cluster)
+        wins = dict.fromkeys(always, 0)
+        wins.update((pair, 0) for pair in sometimes if any(pair in per_cluster[c] for c in drawn))
+        for c, times in drawn.items():
+            for pair, count in nonzero[c]:
+                wins[pair] += times * count
+        # A model none of whose problems was drawn has no score in this resample.
+        for m, v in bradley_terry(wins).items():
             samples[m].append(v)
-    out = {}
-    for m, v in point.items():
-        s = sorted(samples[m])
-        out[m] = (v, s[round(0.025 * (len(s) - 1))], s[round(0.975 * (len(s) - 1))])
-    return out
+    return {m: (v, *percentiles(samples[m])) for m, v in point.items()}
 
 
 def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float | None], now: str,
@@ -93,7 +136,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         by_model.setdefault(a["model_id"], []).append(a)
     correct = {mid: {(a["pid"], a["variant"]): bool(a["correct"]) for a in rows} for mid, rows in by_model.items()}
 
-    # "Remembers answers" is tested once per model, so the threshold is corrected
+    # "Memorises" is tested once per model, so the threshold is corrected
     # for the number of models (Bonferroni): with 30 models, p < 0.05 / 30.
     memorise_alpha = 0.05 / max(1, len(by_model))
     entries: dict[str, dict] = {}
@@ -106,7 +149,9 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         drop = None
         clear_drop = False
         if paired:
-            mean, lo, hi = paired_bootstrap_diff([k_by[p] for p in paired], [m_by[p] for p in paired])
+            # One known and one modified answer per problem: each problem is its own cluster.
+            mean, lo, hi = cluster_bootstrap_diff([k_by[p] for p in paired], [m_by[p] for p in paired],
+                                                  [cluster_of(p) for p in paired])
             drop = {"mean": mean, "lo": lo, "hi": hi}
             only_known = sum(k_by[p] and not m_by[p] for p in paired)
             only_modified = sum(m_by[p] and not k_by[p] for p in paired)
@@ -127,35 +172,28 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
             "downloads": downloads.get(mid, 0),
         }
 
-    # Tied = the gap between two models could be luck (McNemar, all answers pooled).
+    # Tied = the gap between two models could be luck (sign-flip test on every question both answered).
     measured = sorted(entries)
     for i, a in enumerate(measured):
         for b in measured[i + 1:]:
-            shared = correct[a].keys() & correct[b].keys()
-            if not shared:
-                continue
-            ab = sum(correct[a][i] and not correct[b][i] for i in shared)
-            ba = sum(correct[b][i] and not correct[a][i] for i in shared)
-            if mcnemar_p(ab, ba) >= 0.05:
+            shared, diffs = _compare(correct[a], correct[b])
+            if shared and sign_flip_p(diffs) >= 0.05:
                 entries[a]["tied_with"].append(b)
                 entries[b]["tied_with"].append(a)
 
-    # Underrated = clearly out-reasons a model downloaded at least 10x more, on the same problems.
+    # Underrated = clearly out-reasons a model downloaded at least 10× more, on the same questions.
     # Every such pair is one test, so the threshold is divided by their number (Bonferroni).
     contests = []
     for a in measured:
         for b in measured:
             if a == b or entries[b]["downloads"] < DOWNLOAD_GAP * max(1, entries[a]["downloads"]):
                 continue
-            shared = correct[a].keys() & correct[b].keys()
-            if len(shared) < MIN_SHARED_FOR_BEATS:
-                continue
-            ab = sum(correct[a][i] and not correct[b][i] for i in shared)
-            ba = sum(correct[b][i] and not correct[a][i] for i in shared)
-            contests.append((a, b, ab, ba))
+            shared, diffs = _compare(correct[a], correct[b])
+            if shared >= MIN_SHARED_FOR_BEATS:
+                contests.append((a, b, diffs))
     beats_alpha = 0.05 / max(1, len(contests))
-    for a, b, ab, ba in contests:
-        if ab > ba and mcnemar_p(ab, ba) < beats_alpha:
+    for a, b, diffs in contests:
+        if sum(diffs) > 0 and sign_flip_p(diffs) < beats_alpha:
             entries[a]["beats"].append(b)
             entries[a]["underrated"] = True
 
@@ -220,56 +258,76 @@ def _tokens(answer: dict) -> int:
 
 
 def _efficiency(entries: dict[str, dict], by_model: dict[str, list[dict]]) -> dict | None:
-    """The widest token gap between two models that are equally accurate and among the most accurate.
+    """The widest token gap among the most accurate models, the verbose one being no more accurate.
 
-    "Among the most accurate" = the best model and those tied with it; "equally accurate" =
-    tied with each other (McNemar, see "tied_with"). The gap is the ratio of their median
-    tokens per answer on the questions both answered, with a 95 % interval from resampling them.
+    Only models that answered the full question set (every question any model was
+    asked), with token counts on every answer, take part. "Among the most accurate"
+    = the most accurate of them and those tied with it (see "tied_with"); both models
+    must be. "No more accurate" = the verbose model's accuracy edge over the lean one
+    has a 95% upper bound of at most MAX_ACCURACY_EDGE. The gap is the ratio of their
+    median tokens per answer, reported when it and its 95% lower bound are at least
+    MIN_TOKEN_RATIO. Both intervals resample problems (see cluster_of).
     """
-    scored = {m: e for m, e in entries.items() if len(by_model.get(m, [])) >= MIN_FOR_EFFICIENCY and e.get("tokens")}
-    if len(scored) < 2:
+    questions = sorted({(a["pid"], a["variant"]) for rows in by_model.values() for a in rows})
+    if len(questions) < MIN_FOR_EFFICIENCY:
         return None
-    accuracy = {m: sum(a["correct"] for a in by_model[m]) / len(by_model[m]) for m in scored}
-    best = max(scored, key=lambda m: (accuracy[m], -scored[m]["tokens"]))
-    top = [best] + [m for m in scored[best]["tied_with"] if m in scored]
-    pairs = [(scored[b]["tokens"] / scored[a]["tokens"], a, b) for a in top for b in top
-             if a != b and b in scored[a]["tied_with"] and scored[b]["tokens"] > scored[a]["tokens"]]
-    if not pairs:
+    full = {m: {(a["pid"], a["variant"]): a for a in rows} for m, rows in sorted(by_model.items())
+            if len(rows) == len(questions) and all("tokens" in a for a in rows)}
+    if len(full) < 2:
         return None
-    _, lean, verbose = max(pairs)
-    a_by = {(x["pid"], x["variant"]): _tokens(x) for x in by_model[lean]}
-    b_by = {(x["pid"], x["variant"]): _tokens(x) for x in by_model[verbose]}
-    shared = sorted(a_by.keys() & b_by.keys())
-    ratio, lo, hi = paired_bootstrap_ratio([a_by[k] for k in shared], [b_by[k] for k in shared])
-    if lo < MIN_TOKEN_RATIO:
-        return None
-    return {"lean": lean, "verbose": verbose, "ratio": ratio, "lo": lo, "hi": hi,
-            "lean_tokens": scored[lean]["tokens"], "verbose_tokens": scored[verbose]["tokens"]}
+    correct = {m: [bool(answers[q]["correct"]) for q in questions] for m, answers in full.items()}
+    tokens = {m: [_tokens(answers[q]) for q in questions] for m, answers in full.items()}
+    accuracy = {m: sum(c) / len(questions) for m, c in correct.items()}
+    typical = {m: median(t) for m, t in tokens.items()}
+    best = max(full, key=lambda m: (accuracy[m], -typical[m]))
+    top = [best] + [m for m in entries[best]["tied_with"] if m in full]
+    pairs = sorted(((typical[v] / typical[lean], lean, v) for lean in top for v in top
+                    if v != lean and typical[lean] > 0 and typical[v] >= MIN_TOKEN_RATIO * typical[lean]),
+                   reverse=True)
+    clusters = [cluster_of(pid) for pid, _ in questions]
+    for _, lean, verbose in pairs:
+        _, _, edge_hi = cluster_bootstrap_diff(correct[verbose], correct[lean], clusters)
+        if edge_hi > MAX_ACCURACY_EDGE:
+            continue
+        ratio, lo, hi = cluster_bootstrap_ratio(tokens[lean], tokens[verbose], clusters)
+        if lo < MIN_TOKEN_RATIO:
+            continue
+        return {"lean": lean, "verbose": verbose, "ratio": ratio, "lo": lo, "hi": hi,
+                "lean_tokens": round(typical[lean]), "verbose_tokens": round(typical[verbose]),
+                "lean_accuracy": accuracy[lean], "verbose_accuracy": accuracy[verbose]}
+    return None
+
+
+def _percent(fraction: float) -> str:
+    """A share as a whole percentage that never rounds up to 100% unless every answer was right."""
+    value = round(100 * fraction)
+    return f"{min(value, 99) if fraction < 1 else value}%"
 
 
 def headline(summary: dict) -> str | None:
     models = summary.get("models") or {}
     names = summary.get("names") or {}
 
-    # 1. Equally accurate models, one writing several times more tokens per answer (see "efficiency").
+    # 1. Among the most accurate models, one writing several times the tokens of another for no more accuracy.
     eff = summary.get("efficiency")
     if eff:
-        return (f"Same accuracy, {eff['ratio']:.1f}× the tokens (95% CI {eff['lo']:.1f}–{eff['hi']:.1f}×): "
-                f"{names.get(eff['verbose'], eff['verbose'])} writes {eff['verbose_tokens']:,} per answer, "
-                f"{names.get(eff['lean'], eff['lean'])} {eff['lean_tokens']:,}.")
+        verbose, lean = names.get(eff["verbose"], eff["verbose"]), names.get(eff["lean"], eff["lean"])
+        return (f"No more accurate, {eff['ratio']:.1f}× the tokens (95% CI {eff['lo']:.1f}–{eff['hi']:.1f}×): "
+                f"{verbose} gets {_percent(eff['verbose_accuracy'])} right with {eff['verbose_tokens']:,} tokens "
+                f"per answer, {lean} {_percent(eff['lean_accuracy'])} with {eff['lean_tokens']:,}.")
 
-    # 2. Popular models clearly out-reasoned by a model with 10x fewer downloads (see "beats").
+    # 2. Popular models clearly out-reasoned by a model with 10× fewer downloads (see "beats").
     beaten = {b for e in models.values() for b in e.get("beats") or []}
     if beaten:
         tested = sum(1 for e in models.values() if e.get("known"))
         return (f"{len(beaten)} of the {tested} most downloaded models tested reason worse than "
                 f"a model with 10× fewer downloads.")
 
-    # 3. The clearest case of remembering answers.
-    remembering = [(e["drop"]["mean"], m) for m, e in models.items() if e.get("memorises")]
-    if remembering:
-        mean, m = max(remembering)
-        return f"{names.get(m, m)} drops {round(100 * mean)} points when only the numbers change."
+    # 3. The largest drop with new names and numbers among the models flagged "memorises".
+    memorising = [(e["drop"]["mean"], m) for m, e in models.items() if e.get("memorises")]
+    if memorising:
+        mean, m = max(memorising)
+        return f"{names.get(m, m)} drops {round(100 * mean)} points when the names and numbers change."
 
     # 4. How downloads and quality relate: only called a link when the interval excludes zero.
     p = summary.get("popularity")

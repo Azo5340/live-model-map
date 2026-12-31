@@ -3,9 +3,10 @@
 Every answer is appended to a JSONL file as soon as it arrives, so a run that
 stops (budget reached, error, timeout) loses nothing, and the next run picks
 up where it left off. A reply cut off by a lower token limit than today's is
-asked again; the newest answer to a question is the one that counts. Several models are asked at once (one question at a
-time each); the worst-case cost of every call in flight is set aside first,
-so the budget holds however many run together.
+asked again; the newest answer to a question is the one that counts. Several
+models are asked at once (one question at a time each); the worst-case cost of
+every call in flight is set aside first, so the budget holds however many run
+together.
 """
 
 import json
@@ -13,6 +14,7 @@ import random
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
@@ -52,8 +54,9 @@ class OpenRouterClient:
         }
         if openrouter_id in self.prices:
             # Never fall back to a provider pricier than the catalogue price ($ per million tokens).
-            prompt, completion, request = self.prices[openrouter_id]
-            body["provider"]["max_price"] = {"prompt": prompt * 1e6, "completion": completion * 1e6, "request": request}
+            prompt_price, completion_price, request_price = self.prices[openrouter_id]
+            body["provider"]["max_price"] = {"prompt": prompt_price * 1e6, "completion": completion_price * 1e6,
+                                             "request": request_price}
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         try:
             data = json.loads(fetch(CHAT_URL, 300, data=json.dumps(body).encode(), headers=headers))
@@ -73,7 +76,7 @@ class OpenRouterClient:
 
 
 class FakeClient:
-    """Stand-in for tests and dry runs: right with a set probability, costs 0.001 $ a call."""
+    """Stand-in for tests and dry runs: right with a set probability, costs $0.001 a call."""
 
     def __init__(self, accuracy_known: float, accuracy_modified: float, seed: int, questions: list[Question],
                  accuracy_harder: float | None = None):
@@ -113,6 +116,16 @@ def spent_so_far(answers: list[dict]) -> float:
     return sum(a.get("cost") or 0 for a in answers)
 
 
+@dataclass
+class RunResult:
+    """What a run did."""
+
+    spent: float  # total spent, earlier runs included
+    answered: int  # answers saved by this run
+    failed: int  # calls that raised, the ones retried included
+    dropped: list[str]  # models left for the next run after MAX_FAILURES failed calls in a row
+
+
 def run(
     client: Client,
     todo: list[tuple[str, str, Question]],
@@ -124,17 +137,18 @@ def run(
     clock=time.monotonic,
     workers: int = 1,
     pause=time.sleep,
-) -> float:
+) -> RunResult:
     """Ask each (model, question) not answered yet, or cut short by a lower token limit;
     stop before the budget could be crossed.
 
     todo = [(map model id, openrouter id, question)], in the order each model should be asked.
     price[openrouter_id] = ($ per prompt token, $ per completion token, $ per request).
     Up to `workers` models are asked at the same time. A failed call is retried after a
-    pause; after MAX_FAILURES failures in a row the model is left for the next run.
+    pause; after MAX_FAILURES failures in a row the model is left for the next run, and
+    a line with its last error is printed (never the reply text).
     Stops at `deadline` (a `clock()` value) so the job always has time to save.
     Scores go to answers_path (public); the reply text, which often restates the
-    problem, goes to replies.jsonl next to it (git-ignored, never published). Returns the new total spent.
+    problem, goes to replies.jsonl next to it (git-ignored, never published).
     """
     done = {(a["model_id"], a["pid"], a["variant"]) for a in current_answers(load_answers(answers_path))
             if not cut_short(a)}
@@ -144,7 +158,8 @@ def run(
             queues.setdefault(model_id, []).append((openrouter_id, q))
 
     lock = threading.Lock()
-    state = {"spent": spent, "reserved": 0.0, "stop": False}
+    state = {"spent": spent, "reserved": 0.0, "stop": False, "answered": 0, "failed": 0}
+    dropped: list[str] = []
     worst_seen: dict[str, float] = {}  # a model that costs more than estimated raises its own estimate
     answers_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -188,12 +203,16 @@ def run(
                         state["reserved"] += worst
                     try:
                         reply = client.ask(openrouter_id, PROMPT.format(question=q.text))
-                    except Exception:  # noqa: BLE001 — retried, then only this model waits for the next run
+                    except Exception as error:  # noqa: BLE001 — retried, then only this model waits for the next run
+                        failures += 1
                         with lock:
                             state["reserved"] -= worst
-                        failures += 1
-                        if failures >= MAX_FAILURES:
-                            return
+                            state["failed"] += 1
+                            if failures >= MAX_FAILURES:
+                                dropped.append(model_id)
+                                print(f"{model_id}: left for the next run after {MAX_FAILURES} failed calls in a row "
+                                      f"(last error: {type(error).__name__}: {error})", flush=True)
+                                return
                         pause(RETRY_PAUSE * failures)
                         continue
                     failures = 0
@@ -203,6 +222,7 @@ def run(
                         state["spent"] += cost
                         worst_seen[openrouter_id] = max(worst_seen.get(openrouter_id, 0.0), cost)
                         save(model_id, q, reply, cost)
+                        state["answered"] += 1
                     break
 
         if workers <= 1:
@@ -212,4 +232,4 @@ def run(
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 for future in [pool.submit(ask_model, m) for m in queues]:
                     future.result()  # re-raises a bug in a worker instead of hiding it
-    return state["spent"]
+    return RunResult(state["spent"], state["answered"], state["failed"], sorted(dropped))

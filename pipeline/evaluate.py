@@ -6,9 +6,10 @@
 1. Picks the most downloaded map models that OpenRouter serves.
 2. Asks each one the paired problems, then the harder versions, it hasn't
    answered yet, several models at a time, stopping before the budget could
-   be crossed (EVAL_BUDGET_USD, default 10 $). A model that has left the top
+   be crossed (EVAL_BUDGET_USD, default $10). A model that has left the top
    since its test still gets its cut-off replies asked again.
 3. Appends every raw answer to answers.jsonl and rewrites eval.json.
+4. Exits with an error if there was something to ask but every call failed.
 """
 
 import argparse
@@ -84,8 +85,9 @@ def fetch_claimed(model_ids: list[str]) -> dict[str, float | None]:
 def main(argv: list[str] | None = None) -> Path:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models-url", required=True, help="published models.json")
-    parser.add_argument("--out", help="folder for answers.jsonl and eval.json (default: eval, or a temp folder with --dry-run)")
-    parser.add_argument("--budget", type=float, help="spending cap in USD (default: EVAL_BUDGET_USD or 10)")
+    parser.add_argument("--out", help="folder for answers.jsonl and eval.json "
+                                      "(default: eval, or a temp folder with --dry-run)")
+    parser.add_argument("--budget", type=float, help="spending cap in USD (default: EVAL_BUDGET_USD or $10)")
     parser.add_argument("--top", type=int, default=30, help="how many of the most downloaded served models")
     parser.add_argument("--dry-run", action="store_true", help="use a fake model; spends nothing")
     parser.add_argument("--deadline-minutes", type=float, help="stop asking after this long, so the job can save")
@@ -100,7 +102,7 @@ def main(argv: list[str] | None = None) -> Path:
     served.sort(key=lambda n: -((n.get("usage") or {}).get("download_count_24h") or 0))
     candidates = served[: args.top]
 
-    # Paired problems first (they test for remembered answers), then the harder versions.
+    # Paired problems first (they show a drop when the names and numbers change), then the harder versions.
     questions = [q for p in load_problems() for q in p.questions()] + load_harder()
     if args.dry_run:
         client = FakeClient(0.9, 0.75, 0, questions)
@@ -125,17 +127,21 @@ def main(argv: list[str] | None = None) -> Path:
     todo = [(n["id"], catalogue[n["id"].lower()]["openrouter_id"], q) for n in candidates for q in questions]
     todo += [(m, catalogue[m.lower()]["openrouter_id"], q) for m in former for q in questions
              if (m, q.pid, q.variant) in cut]
-    spent = run(client, todo, answers_path, budget, spent, price, deadline=deadline, workers=args.workers)
+    result = run(client, todo, answers_path, budget, spent, price, deadline=deadline, workers=args.workers)
 
     answers = load_answers(answers_path)
     evaluated = sorted({a["model_id"] for a in answers})
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     summary = summarize(answers, nodes, fetch_claimed(evaluated), now, budget=budget)
     (out / "eval.json").write_text(json.dumps(summary, indent=1))
-    print(f"Evaluation {now}: {len(evaluated)} models, {len(answers)} answers, "
-          f"{spent:.2f} $ spent of {budget:.2f} $ -> {out / 'eval.json'}")
+    print(f"Evaluation {now}: {len(evaluated)} models, {len(answers)} answers ({result.answered} new), "
+          f"${result.spent:.2f} spent of ${budget:.2f} -> {out / 'eval.json'}")
     if summary["headline"]:
         print(f"Headline: {summary['headline']}")
+    # Some failed calls leave the run green (the models are listed above and asked again
+    # next time); none answered at all means something is broken, so the workflow goes red.
+    if result.failed and not result.answered:
+        raise SystemExit(f"Every call failed ({result.failed} calls): see the errors above.")
     return out / "eval.json"
 
 

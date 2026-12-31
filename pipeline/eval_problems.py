@@ -3,9 +3,10 @@
 From Apple's GSM-Symbolic dataset, each paired problem comes in two versions:
 - "known": the original GSM8K word problem, which models may have seen;
 - "modified": the same problem with names and numbers changed.
-Comparing the two tests for remembered answers.
+Comparing the two shows whether a model scores lower once the names and
+numbers change.
 
-Most recent models score above 90 % on those, so they can't be told apart.
+Most recent models score above 90% on those, so they can't be told apart.
 The harder versions ("p1": one extra step, "p2": two) spread them out and
 drive the quality ranking.
 
