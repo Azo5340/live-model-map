@@ -26,14 +26,15 @@
 
 html, body, #root { height: 100%; margin: 0; }
 
+/* Native controls (scrollbars, the search field's clear button) match the dark interface. */
+html { color-scheme: dark; }
+
 body {
   background: var(--color-ink);
   color: var(--color-slate-100);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
-
-.tabular-nums { font-variant-numeric: tabular-nums; }
 
 /* Small section labels ("Finding", "Reasoning"). */
 .eyebrow {
@@ -43,12 +44,6 @@ body {
 }
 
 :focus-visible { outline: 1.5px solid var(--color-accent); outline-offset: 2px; }
-
-@keyframes feed-in {
-  from { transform: translateY(-4px); opacity: 0; }
-  to   { transform: none; opacity: 1; }
-}
-.feed-in { animation: feed-in 240ms ease-out; }
 
 /* 3D network hover tag: the name, and underneath only the key facts. */
 .float-tooltip-kap {
@@ -90,7 +85,7 @@ body {
   color: var(--color-slate-400);
 }
 .net-tip-alert { font-weight: 600; }
-/* A company's top models, listed in its hover card. */
+/* A provider's top models, listed in its hover card. */
 .net-tip-list {
   margin-top: 8px;
   padding-top: 7px;
@@ -112,10 +107,6 @@ body {
 }
 .net-tip-model-n { flex: none; color: var(--color-slate-400); }
 .net-tip-more { padding: 4px 0 0 16px; font-size: 11.5px; color: var(--color-slate-400); }
-
-@media (prefers-reduced-motion: reduce) {
-  .feed-in { animation: none !important; }
-}
 
 /* Name tags under nodes (HTML over the 3D view): a dot in the family hue, the name, one line under it. */
 .node-tag-anchor { pointer-events: none; }
@@ -146,7 +137,8 @@ body {
   box-shadow: 0 0 6px var(--hue);
 }
 .node-tag-text { display: flex; flex-direction: column; line-height: 1.2; }
-.node-tag-name { font-size: 11.5px; font-weight: 650; letter-spacing: -0.005em; }
+/* Long names end in "…" so a tag stays small on a phone; the hover card shows the full name. */
+.node-tag-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; font-weight: 650; letter-spacing: -0.005em; }
 .node-tag-sub { font-size: 10.5px; font-weight: 500; color: var(--color-slate-400); }
 .node-tag-provider { border-radius: 11px; padding: 5px 12px 5px 9px; }
 .node-tag-provider .node-tag-name { font-size: 12.5px; }

@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { fmt, STATUS, statusOf } from "../format";
-import type { AIModel, ModelStatus, Providers } from "../types";
-
-const SEVERITY: ModelStatus[] = ["security_incident", "down", "degraded", "operational", "unknown"];
+import { fmt, initials, SEVERITY, STATUS, statusOf } from "../format";
+import type { AIModel, Providers } from "../types";
+import { CloseButton, StatTile, StatusPill } from "./ui";
 
 /** Details for a provider: logo, overall status, totals and its models (clickable). */
 export default function ProviderPanel({
@@ -25,50 +24,38 @@ export default function ProviderPanel({
         .sort((a, b) => (b.usage.download_count_24h ?? 0) - (a.usage.download_count_24h ?? 0)),
     [models, provider],
   );
-  const counts = useMemo(() => {
-    const c = Object.fromEntries(SEVERITY.map((s) => [s, 0])) as Record<ModelStatus, number>;
-    for (const m of own) c[statusOf(m)]++;
-    return c;
-  }, [own]);
-  const worst = SEVERITY.find((s) => counts[s] > 0) ?? "unknown";
+  const worst = SEVERITY.find((s) => own.some((m) => statusOf(m) === s)) ?? "unknown";
   const downloads = own.reduce((sum, m) => sum + (m.usage.download_count_24h ?? 0), 0);
   const elo = own.map((m) => m.metrics.elo_score).filter((v): v is number => v != null);
   const avatar = providers[provider]?.avatar;
 
   return (
-    <aside className="flex h-full w-full flex-col overflow-y-auto border-l border-white/5 bg-panel md:w-[380px]">
+    <aside
+      aria-labelledby="provider-panel-title"
+      className="flex h-full w-full flex-col overflow-y-auto border-l border-white/5 bg-panel md:w-[380px]"
+    >
       <header className="flex items-center gap-3 p-5 pb-4">
         {avatar ? (
           <img src={avatar} alt="" className="h-11 w-11 shrink-0 rounded-full bg-white object-cover" />
         ) : (
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-slate-800 text-sm font-semibold text-slate-300">
-            {provider.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase()}
+            {initials(provider)}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[21px] font-semibold leading-tight tracking-tight">{provider}</h2>
-          <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-0.5 text-xs">
-            <span className="h-1.5 w-1.5 rounded-full" style={{ background: STATUS[worst].color }} />
-            {STATUS[worst].label}
-          </span>
+          <h2 id="provider-panel-title" className="truncate text-[21px] font-semibold leading-tight tracking-tight">
+            {provider}
+          </h2>
+          <StatusPill status={worst} className="mt-1.5" />
         </div>
-        <button onClick={onClose} className="self-start text-slate-400 hover:text-white" aria-label="Close">
-          ✕
-        </button>
+        <CloseButton onClick={onClose} className="self-start" />
       </header>
 
-      <section className="grid grid-cols-2 gap-2 px-5 pb-5 text-sm">
-        {[
-          ["Models", String(own.length)],
-          ["Downloads/day", fmt(downloads)],
-          ...(elo.length > 0 ? [["Best Elo", fmt(Math.max(...elo))]] : []),
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-white/10 px-3 py-2.5">
-            <div className="text-[11px] text-slate-400">{label}</div>
-            <div className="mt-0.5 text-[15px] font-semibold tabular-nums">{value}</div>
-          </div>
-        ))}
-      </section>
+      <dl className="grid grid-cols-2 gap-2 px-5 pb-5 text-sm">
+        <StatTile label="Models" value={String(own.length)} />
+        <StatTile label="Downloads/day" value={fmt(downloads)} />
+        {elo.length > 0 && <StatTile label="Best Elo" value={fmt(Math.max(...elo))} />}
+      </dl>
 
       <section className="border-t border-white/10 px-5 py-4">
         <h3 className="eyebrow mb-2">Models</h3>

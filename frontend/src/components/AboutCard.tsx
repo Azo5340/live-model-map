@@ -1,53 +1,52 @@
-/** What the map is, in a few honest sentences, and the numbers that matter right now. */
+/** What the map is, and the numbers that matter right now. */
 export default function AboutCard({
   models,
-  companies,
+  providers,
   issues,
   updated,
 }: {
   models: number;
-  companies: number;
+  providers: number;
   issues: number;
   updated: string | null;
 }) {
   const stats: [string, number][] = [
     ["models", models],
-    ["companies", companies],
+    ["providers", providers],
     [issues === 1 ? "issue" : "issues", issues],
   ];
   return (
     <section className="border-b border-white/10 p-4 text-[13px] leading-relaxed text-slate-300">
-      <h2 className="eyebrow mb-3">Project Overview</h2>
+      <h2 className="eyebrow mb-3">About this project</h2>
       <div className="space-y-4">
         <p>
-          I designed and developed this project to provide a centralized, real-time overview of the open AI model
-          ecosystem, making it easier to discover, compare, and monitor available models.
+          I built this map to follow the open AI model ecosystem in one place: which models exist, who makes them,
+          what they are based on, and which ones work right now.
         </p>
         <p>
-          The platform helps users make more informed decisions by identifying popular and operational models,
-          uncovering high-performing yet underutilized alternatives, showing which models reach the same accuracy with
-          far fewer tokens, and highlighting service disruptions or potential security risks.
+          It helps answer the questions that come up when choosing a model: is it popular, is it up, what does it
+          cost, how well does it reason? The daily math evaluation also shows which models write several times more
+          tokens without being more accurate, which matters when you pay per token or run the model yourself.
         </p>
         <p>
-          Data is automatically collected every 15 minutes from three major sources: Hugging Face for download
-          statistics and security scans, OpenRouter for availability and pricing, and LMArena for performance ratings.
+          Every 15 minutes the map checks which models are up, their prices and which new models are trending;
+          downloads, security scans and Elo ratings are refreshed every few hours. The data comes from Hugging Face,
+          OpenRouter and LMArena.
         </p>
         <p>
-          The interactive visualization represents each model as a dot, organized around its provider’s logo. A visual
-          ring highlights models that require particular attention.
+          Each dot is a model, grouped around its provider's logo. A ring marks a model that needs attention.
         </p>
         <p>
-          Developed independently and in the open, this project explores the intersection of artificial intelligence,
-          data visualization, and real-time monitoring. While it relies on real-world data, its analytical coverage
-          continues to evolve.
+          It is an independent, open-source project. The numbers come from public sources, so they can lag behind or
+          have gaps.
         </p>
       </div>
 
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {stats.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-white/10 px-2.5 py-2">
-            <dd className="text-[17px] font-semibold tabular-nums text-slate-100">{value}</dd>
+          <div key={label} className="flex flex-col-reverse rounded-xl border border-white/10 px-2.5 py-2">
             <dt className="text-[11px] text-slate-400">{label}</dt>
+            <dd className="text-[17px] font-semibold tabular-nums text-slate-100">{value}</dd>
           </div>
         ))}
       </dl>

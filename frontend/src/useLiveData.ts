@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchSnapshot, type Snapshot } from "./api";
 
-export type FetchState = "loading" | "ok" | "error";
+type FetchState = "loading" | "ok" | "error";
 
 const POLL_MS = 60_000;
 
@@ -14,9 +14,15 @@ export function useLiveData(onData: (s: Snapshot) => void): { state: FetchState;
 
   useEffect(() => {
     let stopped = false;
+    let inFlight = false;
     let timer: number | undefined;
 
     const poll = async () => {
+      // The tab coming back into view can ask for a poll while one is running: that one
+      // schedules the next, so a second would start a parallel polling loop.
+      if (inFlight) return;
+      inFlight = true;
+      window.clearTimeout(timer);
       try {
         const snapshot = await fetchSnapshot();
         if (stopped) return;
@@ -27,15 +33,15 @@ export function useLiveData(onData: (s: Snapshot) => void): { state: FetchState;
         if (stopped) return;
         setState("error");
         setError(String(e));
+      } finally {
+        inFlight = false;
       }
       timer = window.setTimeout(poll, POLL_MS);
     };
 
     // Re-check right away when the tab comes back into view.
     const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      window.clearTimeout(timer);
-      poll();
+      if (document.visibilityState === "visible") poll();
     };
 
     poll();

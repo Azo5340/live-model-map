@@ -1,13 +1,10 @@
-import { CORE, statusOf, volumeOf } from "../format";
+import { CORE, providerNodeId, SEVERITY, statusOf, volumeOf } from "../format";
 import { familyHues, PLAIN } from "./logoHue";
 import type { AIModel, ModelStatus, Providers } from "../types";
 
-export type NodeKind = "engine" | "provider" | "model";
-export type LinkKind = "monitor" | "member" | "lineage";
-
 export interface GNode {
   id: string;
-  kind: NodeKind;
+  kind: "engine" | "provider" | "model";
   name: string;
   provider?: string;
   model?: AIModel;
@@ -16,7 +13,7 @@ export interface GNode {
   volume: number;
   modelCount?: number;
   status: ModelStatus;
-  /** Visual hierarchy: 0 = main, 1 = secondary, 2 = minor (by real download rank within its kind). */
+  /** Visual hierarchy: 0 = main, 1 = secondary, 2 = minor (by download rank within its kind). */
   tier: Tier;
   /** Family colour: a provider and all its models share one hue. */
   hue: string;
@@ -37,12 +34,15 @@ export interface GNode {
 
 export interface GLink {
   id: string;
-  kind: LinkKind;
+  kind: "monitor" | "member" | "lineage";
   source: string | GNode;
   target: string | GNode;
-  /** Real activity of the source, 0 to 1 on a log scale of downloads (monitor links only). */
+  /** Activity of the source, 0 to 1 on a log scale of downloads (monitor links only). */
   activity: number;
 }
+
+/** Link ends are ids until the simulation swaps in the node objects. */
+export const endId = (x: string | GNode) => (typeof x === "object" ? x.id : x);
 
 export const ENGINE_ID = "__engine__";
 export const ENGINE_RADIUS = 56;
@@ -54,7 +54,7 @@ const FEATURED_MODELS = 12;
 
 // Three sizes per kind instead of a continuous scale, so the hierarchy reads at a
 // glance; the smallest provider size still keeps logos recognisable.
-export const TIER_RADIUS: Record<"provider" | "model", [number, number, number]> = {
+const TIER_RADIUS: Record<"provider" | "model", [number, number, number]> = {
   provider: [70, 52, 38],
   model: [28, 19, 13],
 };
@@ -70,15 +70,13 @@ function tiers(volumes: Map<string, number>): Map<string, Tier> {
   return out;
 }
 
-// Worst status first: a provider takes the most severe status among its models.
-const SEVERITY: ModelStatus[] = ["security_incident", "down", "degraded", "operational", "unknown"];
-
+/** A provider takes the most severe status among its models. */
 function worst(statuses: ModelStatus[]): ModelStatus {
   for (const s of SEVERITY) if (statuses.includes(s)) return s;
   return "unknown";
 }
 
-/** Activity from real download volume: 0 to 1, log scale. Drives pulse rate and stream width. */
+/** Activity from download volume: 0 to 1, log scale. Drives pulse rate and stream width. */
 function activityFor(volume: number, maxVolume: number): number {
   if (volume <= 0 || maxVolume <= 0) return 0;
   return Math.log10(1 + volume) / Math.log10(1 + maxVolume);
@@ -93,14 +91,15 @@ export function structureKey(models: Map<string, AIModel>): string {
 }
 
 /**
- * Builds the engine → provider → model hierarchy plus real lineage links.
- * Existing node objects are reused (and updated in place) so the simulation
- * keeps their positions when the graph is rebuilt.
+ * Builds the engine → provider → model hierarchy plus lineage links (base model → fine-tune).
+ * Existing node and link objects are reused (and updated in place): the simulation keeps the
+ * nodes' positions, and the 3D view matches both by identity, so it keeps their objects too.
  */
 export function buildGraph(
   models: Map<string, AIModel>,
   providers: Providers,
   cache: Map<string, GNode>,
+  linkCache: Map<string, GLink>,
 ): { nodes: GNode[]; links: GLink[] } {
   const byProvider = new Map<string, AIModel[]>();
   for (const m of models.values()) {
@@ -112,6 +111,16 @@ export function buildGraph(
     const node = old ? Object.assign(old, fresh, { x: old.x, y: old.y, z: old.z }) : fresh;
     cache.set(id, node);
     return node;
+  };
+  const link = (id: string, kind: GLink["kind"], source: string, target: string, activity = 0): GLink => {
+    const old = linkCache.get(id);
+    if (old) {
+      old.activity = activity;
+      return old;
+    }
+    const fresh: GLink = { id, kind, source, target, activity };
+    linkCache.set(id, fresh);
+    return fresh;
   };
 
   const engine = reuse(ENGINE_ID, {
@@ -145,7 +154,7 @@ export function buildGraph(
   );
 
   for (const [provider, ms] of byProvider) {
-    const pid = `provider:${provider}`;
+    const pid = providerNodeId(provider);
     const volume = ms.reduce((s, m) => s + (volumeOf(m) ?? 0), 0);
     nodes.push(
       reuse(pid, {
@@ -162,13 +171,7 @@ export function buildGraph(
         radius: TIER_RADIUS.provider[providerTier.get(provider) ?? 2],
       }),
     );
-    links.push({
-      id: `${pid}->engine`,
-      kind: "monitor",
-      source: pid,
-      target: ENGINE_ID,
-      activity: activityFor(volume, maxProviderVolume),
-    });
+    links.push(link(`${pid}->engine`, "monitor", pid, ENGINE_ID, activityFor(volume, maxProviderVolume)));
 
     for (const m of ms) {
       const volumeM = volumeOf(m) ?? 0;
@@ -187,33 +190,23 @@ export function buildGraph(
           radius: TIER_RADIUS.model[modelTier.get(m.id) ?? 2],
         }),
       );
-      links.push({ id: `${pid}->${m.id}`, kind: "member", source: pid, target: m.id, activity: 0 });
+      links.push(link(`${pid}->${m.id}`, "member", pid, m.id));
       // Every model is checked by the core too: it gets its own stream.
-      links.push({
-        id: `${m.id}->engine`,
-        kind: "monitor",
-        source: m.id,
-        target: ENGINE_ID,
-        activity: activityFor(volumeM, maxModelVolume),
-      });
+      links.push(link(`${m.id}->engine`, "monitor", m.id, ENGINE_ID, activityFor(volumeM, maxModelVolume)));
     }
   }
 
   for (const m of models.values()) {
     if (m.parent_model_id && models.has(m.parent_model_id)) {
-      links.push({
-        id: `${m.parent_model_id}=>${m.id}`,
-        kind: "lineage",
-        source: m.parent_model_id,
-        target: m.id,
-        activity: 0,
-      });
+      links.push(link(`${m.parent_model_id}=>${m.id}`, "lineage", m.parent_model_id, m.id));
     }
   }
 
-  // Forget nodes that left the map.
-  const live = new Set(nodes.map((n) => n.id));
-  for (const id of cache.keys()) if (!live.has(id)) cache.delete(id);
+  // Forget nodes and links that left the map.
+  const liveNodes = new Set(nodes.map((n) => n.id));
+  for (const id of cache.keys()) if (!liveNodes.has(id)) cache.delete(id);
+  const liveLinks = new Set(links.map((l) => l.id));
+  for (const id of linkCache.keys()) if (!liveLinks.has(id)) linkCache.delete(id);
 
   return { nodes, links };
 }

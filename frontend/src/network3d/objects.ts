@@ -1,16 +1,15 @@
 import * as THREE from "three";
-import SpriteText from "three-spritetext";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { dominantHue, familyHues } from "./logoHue";
-import { ALERT_STATUSES, BADGE, CORE, STATUS, THEME } from "../format";
+import { ALERT_STATUSES, BADGE, CORE, initials, plural, STATUS, THEME } from "../format";
 import type { ModelStatus } from "../types";
 import type { GNode, Tier } from "./graphData";
 
 /**
  * Three.js objects for the 3D network.
  *
- * Nodes are camera-facing badges on a deep-navy background: providers show their
- * logo in a status ring, models are soft orbs. Size, glow and label follow a
+ * Nodes are camera-facing badges on a near-black background: providers show their
+ * logo in a ring of their family colour, models are soft orbs. Size, glow and label follow a
  * three-tier hierarchy (main / secondary / minor). Each node fades smoothly when
  * the view focuses on something else. Every node is linked to a softly lit core
  * by a stream on which short trains of light roll in.
@@ -48,10 +47,13 @@ export interface NodeAnim {
   disc?: THREE.Sprite;
   ring?: THREE.Sprite;
   glow?: THREE.Sprite;
+  logo?: THREE.Sprite;
   glowBase: number;
   label?: THREE.Object3D;
-  /** Minor providers only show their name when in focus. */
+  /** Main providers and the most downloaded models always show their name; the others only in focus. */
   labelAlways: boolean;
+  /** Whether the current focus names this node. */
+  labelled: boolean;
   alert?: THREE.Sprite;
   /** Builds the name label the first time it's needed (most labels are only shown in focus). */
   makeLabel?: () => THREE.Object3D;
@@ -65,6 +67,8 @@ const TEX = 256; // canvas size for badge textures
 /** Logo texture size by tier: main providers are the ones people zoom in on. */
 const LOGO_SIZE = [512, 384, 256] as const;
 const UP = new THREE.Vector3(0, 1, 0);
+/** Length of the pulse after a metrics/status update, in seconds. */
+const PULSE_S = 1.2;
 
 /** Decorative objects (glows, rings, labels, streams) are skipped by mouse picking, which only tests node badges. */
 function noPick<T extends THREE.Object3D>(...objects: T[]): void {
@@ -140,7 +144,6 @@ export class ResourcePool {
   readonly glow: THREE.CanvasTexture;
   private textures = new Map<string, THREE.Texture>();
   private owned = new Set<THREE.Material>();
-  private labels = new Set<SpriteText>();
   private disposed = false;
   /** Called when a logo's colour is known, so its family can be recoloured. */
   onLogoHue?: (provider: string, hue: string) => void;
@@ -230,8 +233,11 @@ export class ResourcePool {
     });
   }
 
-  /** Provider logo filling a disc like a round avatar; initials on navy when there is no logo. */
-  /** `size` is the texture size in pixels: bigger for the main providers, which are seen up close. */
+  /**
+   * Provider logo filling a disc like a round avatar; initials on dark grey when there is no logo
+   * (and until it loads). `size` is the texture size in pixels: bigger for the main providers,
+   * which are seen up close.
+   */
   logo(provider: string, url: string | null | undefined, size = TEX): THREE.Texture {
     const key = `logo:${provider}|${url ?? ""}|${size}`;
     const cached = this.textures.get(key);
@@ -254,7 +260,7 @@ export class ResourcePool {
     ctx.font = `700 ${size * 0.32}px "Manrope Variable", Manrope, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(provider.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?", size / 2, size / 2 + size * 0.02);
+    ctx.fillText(initials(provider), size / 2, size / 2 + size * 0.02);
     texture.needsUpdate = true;
 
     if (url) {
@@ -293,17 +299,6 @@ export class ResourcePool {
     return texture;
   }
 
-  label(text: string, height: number, color: string = THEME.text): SpriteText {
-    const s = new SpriteText(text, height, color);
-    s.fontFace = '"Manrope Variable", Manrope, system-ui, sans-serif';
-    s.fontWeight = "500";
-    s.backgroundColor = false;
-    s.padding = 0;
-    s.material.depthWrite = false;
-    this.labels.add(s);
-    return s;
-  }
-
   streamMaterial(color: string, rate: number, phase: number, opacity: number): THREE.ShaderMaterial {
     return this.own(
       new THREE.ShaderMaterial({
@@ -331,20 +326,13 @@ export class ResourcePool {
     this.glow.dispose();
     this.textures.forEach((t) => t.dispose());
     this.owned.forEach((m) => m.dispose());
-    this.labels.forEach((l) => {
-      l.material.map?.dispose();
-      l.material.dispose();
-      l.geometry.dispose();
-    });
     this.textures.clear();
     this.owned.clear();
-    this.labels.clear();
   }
 }
 
 /** Opacity of a dimmed (out-of-focus) node. */
-export const DIMMED = 0.16;
-
+const DIMMED = 0.16;
 
 // Glow strength by tier: more important nodes glow more, minor ones barely.
 const GLOW = {
@@ -373,11 +361,14 @@ function baseAnim(kind: GNode["kind"], node: GNode, body: THREE.Group): NodeAnim
     fadeables: [],
     glowBase: 0,
     labelAlways: true,
+    labelled: false,
   };
 }
 
+/** Makes a material follow the node's fading, starting from the node's current fade (it may be dimmed). */
 function fadeable(anim: NodeAnim, m: THREE.SpriteMaterial) {
   anim.fadeables.push({ m, base: m.opacity });
+  m.opacity *= anim.fade;
 }
 
 /** A ring that slowly breathes around a node that needs attention (degraded, down, security). */
@@ -391,8 +382,8 @@ function alertRing(pool: ResourcePool, anim: NodeAnim, status: ModelStatus) {
 }
 
 /**
- * A name tag hanging just under a node: real HTML laid over the 3D view (crisp text, outside
- * the bloom), with a dot in the family hue, the name, and optionally one line underneath.
+ * A name tag hanging just under a node: HTML laid over the 3D view (crisp text, outside the
+ * bloom), with a dot in the family hue, the name, and optionally one line underneath.
  */
 function nodeTag(anim: NodeAnim, title: string, sub: string | null, hue: string, kind: "provider" | "model" | "core") {
   const el = document.createElement("div");
@@ -415,6 +406,7 @@ function nodeTag(anim: NodeAnim, title: string, sub: string | null, hue: string,
   el.append(dot, text);
   const wrap = document.createElement("div"); // CSS2DRenderer centres this box on the anchor
   wrap.className = "node-tag-anchor";
+  if (anim.fade < 1) wrap.style.opacity = String(anim.fade); // a tag can appear on a dimmed node
   wrap.append(el);
   const tag = new CSS2DObject(wrap);
   tag.position.y = kind === "core" ? -1.5 : -1.12;
@@ -422,9 +414,15 @@ function nodeTag(anim: NodeAnim, title: string, sub: string | null, hue: string,
   return tag;
 }
 
-/** An HTML tag isn't removed from the page with its node's group: take it out explicitly. */
+/**
+ * An HTML tag isn't removed from the page with its node's group: take it out explicitly, and
+ * detach it so the renderer can't put it back while the group is still in the scene.
+ */
 function removeTag(anim: NodeAnim) {
-  if (anim.label instanceof CSS2DObject) anim.label.element.remove();
+  if (anim.label instanceof CSS2DObject) {
+    anim.label.removeFromParent();
+    anim.label.element.remove();
+  }
 }
 
 const isAlert = (s: ModelStatus) => ALERT_STATUSES.includes(s);
@@ -440,8 +438,8 @@ export function createEngine(pool: ResourcePool, node: GNode): THREE.Group {
   const body = new THREE.Group();
   group.add(body);
 
-  // A diffuse electric-blue core: no pure white, a gradual falloff into the
-  // network, so it stays the focal point without washing out the center.
+  // A diffuse white core with a gradual falloff into the network, so it stays
+  // the focal point without washing out the center.
   const halo = new THREE.Sprite(pool.own(glowMaterial(pool.glow, CORE, 0.26)));
   halo.scale.setScalar(4.6);
   const nebula = new THREE.Sprite(pool.own(glowMaterial(pool.glow, "#FFFFFF", 0.05)));
@@ -510,18 +508,18 @@ export function createEngine(pool: ResourcePool, node: GNode): THREE.Group {
   return group;
 }
 
+const logoTexture = (pool: ResourcePool, node: GNode) => pool.logo(node.name, node.avatar, LOGO_SIZE[node.tier]);
+const modelCount = (node: GNode) => plural(node.modelCount ?? 0, "model");
+
 export function createProvider(pool: ResourcePool, node: GNode): THREE.Group {
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
   const anim = baseAnim("provider", node, body);
 
-  const glowMat = pool.own(glowMaterial(pool.glow, node.hue, GLOW.provider.opacity[node.tier]));
+  const glowMat = pool.own(glowMaterial(pool.glow, node.hue, 0));
   const glow = new THREE.Sprite(glowMat);
-  glow.scale.setScalar(GLOW.provider.scale[node.tier]);
-  const logoMat = pool.own(
-    new THREE.SpriteMaterial({ map: pool.logo(node.name, node.avatar, LOGO_SIZE[node.tier]), transparent: true, depthWrite: false }),
-  );
+  const logoMat = pool.own(new THREE.SpriteMaterial({ map: logoTexture(pool, node), transparent: true, depthWrite: false }));
   logoMat.color.set("#e6e6e6"); // near-true logo colours, still just under the bloom threshold
   const logo = new THREE.Sprite(logoMat);
   logo.scale.setScalar(2);
@@ -536,21 +534,17 @@ export function createProvider(pool: ResourcePool, node: GNode): THREE.Group {
 
   anim.ring = ring;
   anim.glow = glow;
-  anim.glowBase = glowMat.opacity;
-  for (const m of [glowMat, logoMat, ringMat]) fadeable(anim, m);
+  anim.logo = logo;
+  for (const m of [logoMat, ringMat]) fadeable(anim, m);
   // Name tag: the name, and underneath only what matters (how many models).
-  // Main providers always show it; the others when they're in focus.
-  const count = node.modelCount ?? 0;
-  anim.makeLabel = () =>
-    nodeTag(anim, node.name, `${count} model${count === 1 ? "" : "s"}`, node.hue, "provider");
-  anim.labelAlways = node.tier === 0;
-  if (anim.labelAlways) anim.label = anim.makeLabel();
+  anim.makeLabel = () => nodeTag(anim, node.name, modelCount(node), node.hue, "provider");
+  setRank(anim, node);
   if (isAlert(node.status)) {
     anim.alert = alertRing(pool, anim, node.status);
     body.add(anim.alert);
   }
   group.userData.dispose = () => {
-    [glowMat, logoMat, ringMat, anim.alert?.material].forEach((m) => m && pool.release(m as THREE.Material));
+    [glowMat, logoMat, ringMat, anim.alert?.material].forEach((m) => m && pool.release(m));
     removeTag(anim);
   };
   group.userData.anim = anim;
@@ -563,9 +557,8 @@ export function createModel(pool: ResourcePool, node: GNode): THREE.Group {
   group.add(body);
   const anim = baseAnim("model", node, body);
 
-  const glowMat = pool.own(glowMaterial(pool.glow, node.hue, GLOW.model.opacity[node.tier]));
+  const glowMat = pool.own(glowMaterial(pool.glow, node.hue, 0));
   const glow = new THREE.Sprite(glowMat);
-  glow.scale.setScalar(GLOW.model.scale[node.tier]);
   const orbMat = pool.own(
     new THREE.SpriteMaterial({ map: pool.orbTexture(), color: new THREE.Color(node.hue), transparent: true, depthWrite: false }),
   );
@@ -577,29 +570,40 @@ export function createModel(pool: ResourcePool, node: GNode): THREE.Group {
 
   anim.disc = disc;
   anim.glow = glow;
-  anim.glowBase = glowMat.opacity;
-  for (const m of [glowMat, orbMat]) fadeable(anim, m);
-  // The most downloaded models always show their name in a pill; the others only in focus.
+  fadeable(anim, orbMat);
   anim.makeLabel = () => nodeTag(anim, node.name, null, node.hue, "model");
-  anim.labelAlways = !!node.featured;
-  if (anim.labelAlways) anim.label = anim.makeLabel();
+  setRank(anim, node);
   if (isAlert(node.status)) {
     anim.alert = alertRing(pool, anim, node.status);
     body.add(anim.alert);
   }
   group.userData.dispose = () => {
-    [glowMat, orbMat, anim.alert?.material].forEach((m) => m && pool.release(m as THREE.Material));
+    [glowMat, orbMat, anim.alert?.material, anim.badge?.material].forEach((m) => m && pool.release(m));
     removeTag(anim);
   };
   group.userData.anim = anim;
   return group;
 }
 
-/** Applies a status change to an existing node (colors only; the hierarchy is unchanged). */
-export function setStatus(pool: ResourcePool, anim: NodeAnim, status: ModelStatus) {
+/**
+ * Applies a node's rank: its glow, and whether its name is always shown (main providers and
+ * the most downloaded models) or only when the focus names it.
+ */
+function setRank(anim: NodeAnim, node: GNode) {
+  if (anim.kind === "engine") return;
+  const glow = GLOW[anim.kind];
+  anim.tier = node.tier;
+  anim.glowBase = glow.opacity[node.tier];
+  anim.glow?.scale.setScalar(glow.scale[node.tier]);
+  anim.labelAlways = anim.kind === "provider" ? node.tier === 0 : !!node.featured;
+  if (anim.labelAlways && !anim.label) anim.label = anim.makeLabel?.();
+  if (anim.label) anim.label.visible = anim.labelAlways || anim.labelled;
+}
+
+/** Colours belong to the family; a status only adds or removes the attention ring. */
+function setStatus(pool: ResourcePool, anim: NodeAnim, status: ModelStatus) {
   if (anim.status === status) return;
   anim.status = status;
-  // Colours belong to the family; a status only adds or removes the attention ring.
   if (anim.alert) {
     anim.body.remove(anim.alert);
     anim.fadeables = anim.fadeables.filter((f) => f.m !== anim.alert!.material);
@@ -610,6 +614,27 @@ export function setStatus(pool: ResourcePool, anim: NodeAnim, status: ModelStatu
     anim.alert = alertRing(pool, anim, status);
     anim.body.add(anim.alert);
   }
+}
+
+/**
+ * Brings an existing node up to date with its data after a poll: size, status ring, rank and,
+ * for a provider, its logo (the avatar or the tier's texture size can change) and model count.
+ */
+export function updateNode(pool: ResourcePool, anim: NodeAnim, node: GNode) {
+  anim.radius = node.radius;
+  setStatus(pool, anim, node.status);
+  setRank(anim, node);
+  if (node.kind !== "provider") return;
+  const logo = anim.logo?.material as THREE.SpriteMaterial | undefined;
+  const map = logoTexture(pool, node);
+  if (logo && logo.map !== map) logo.map = map;
+  const sub = anim.label instanceof CSS2DObject ? anim.label.element.querySelector(".node-tag-sub") : null;
+  if (sub) sub.textContent = modelCount(node);
+}
+
+/** The node pulses once (a metrics or status update). */
+export function pulse(anim: NodeAnim) {
+  anim.pulse = PULSE_S;
 }
 
 /** Sets the colour of a node's name tag dot. */
@@ -647,11 +672,12 @@ export function setBadge(pool: ResourcePool, anim: NodeAnim, badge: "underrated"
   anim.badgeKind = badge;
 }
 
-/** Focus state of a node: in focus, dimmed, or neutral (no focus anywhere). */
+/** Focus state of a node: in focus, dimmed, or neutral (no focus anywhere), and whether the focus names it. */
 export function setFocus(anim: NodeAnim, visible: boolean, labelled: boolean) {
   anim.fadeTarget = visible ? 1 : DIMMED;
+  anim.labelled = labelled;
   if (labelled && !anim.label && anim.makeLabel) anim.label = anim.makeLabel();
-  if (anim.label && !anim.labelAlways) anim.label.visible = labelled;
+  if (anim.label) anim.label.visible = anim.labelAlways || labelled;
 }
 
 /**
@@ -661,8 +687,8 @@ export function setFocus(anim: NodeAnim, visible: boolean, labelled: boolean) {
 export function animateNode(anim: NodeAnim, t: number, dt: number, motion: boolean) {
   const hover = anim.hovered ? 1.12 : 1;
   anim.pulse = Math.max(0, anim.pulse - dt);
-  const pulse = anim.pulse > 0 ? 1 + 0.15 * Math.sin((anim.pulse / 1.2) * Math.PI) : 1;
-  const goal = anim.target * hover * pulse;
+  const swell = anim.pulse > 0 ? 1 + 0.15 * Math.sin((anim.pulse / PULSE_S) * Math.PI) : 1;
+  const goal = anim.target * hover * swell;
   anim.scale = motion ? anim.scale + (goal - anim.scale) * Math.min(1, dt * 6) : goal;
   const size = Math.max(0.0001, anim.scale * anim.radius);
 
@@ -704,47 +730,84 @@ export function animateNode(anim: NodeAnim, t: number, dt: number, motion: boole
   anim.animate?.(t, dt, motion);
 }
 
-export function disposeNode(group: THREE.Object3D) {
-  (group.userData.dispose as (() => void) | undefined)?.();
+/** Frees what a node or a stream owns: its per-object materials and, for a node, its name tag. */
+export function disposeObject(object: THREE.Object3D) {
+  (object.userData.dispose as (() => void) | undefined)?.();
 }
 
-/** Stream states: normal (importance-weighted), lit (focus, turquoise) or dimmed (out of focus). */
+/** Stream states: normal (importance-weighted), lit (focus, white) or dimmed (out of focus). */
 export type StreamState = "normal" | "lit" | "dim";
 
+/** How a stream looks: width (scene units), trains per second, and resting opacity. */
+export interface StreamStyle {
+  width: number;
+  rate: number;
+  opacity: number;
+}
+
+/**
+ * A stream's look for its source's activity (0 to 1): importance shows in width, speed and
+ * brightness. Provider streams are the main connections; model streams stay faint (3-10 %)
+ * until they're in focus.
+ */
+export function streamStyle(fromProvider: boolean, activity: number): StreamStyle {
+  return fromProvider
+    ? { width: 0.5 + 0.9 * activity, rate: 0.1 + 0.16 * activity, opacity: 0.22 + 0.22 * activity }
+    : { width: 0.15 + 0.25 * activity, rate: 0.05 + 0.11 * activity, opacity: 0.03 + 0.07 * activity };
+}
+
 /** A tube carrying trains of light from a node into the core. */
-export function createStream(
-  pool: ResourcePool,
-  colorHex: string,
-  width: number,
-  rate: number,
-  phase: number,
-  opacity: number,
-): THREE.Mesh {
-  const material = pool.streamMaterial(colorHex, rate, phase, opacity);
+export function createStream(pool: ResourcePool, colorHex: string, style: StreamStyle, phase: number): THREE.Mesh {
+  const material = pool.streamMaterial(colorHex, style.rate, phase, style.opacity);
   const mesh = new THREE.Mesh(pool.tube, material);
   noPick(mesh);
-  mesh.userData.width = width;
-  mesh.userData.rate = rate;
+  mesh.userData.width = style.width;
+  mesh.userData.rate = style.rate;
   mesh.userData.phase = phase;
-  mesh.userData.opacity = opacity;
+  mesh.userData.opacity = style.opacity;
   mesh.userData.color = colorHex;
   mesh.userData.state = "normal";
   mesh.userData.dispose = () => pool.release(material);
   return mesh;
 }
 
+const uniforms = (mesh: THREE.Mesh) => (mesh.material as THREE.ShaderMaterial).uniforms;
+
+/** Opacity and colour for the stream's state. */
+function paintStream(mesh: THREE.Mesh) {
+  const u = uniforms(mesh);
+  const state = mesh.userData.state as StreamState;
+  const base = mesh.userData.opacity as number;
+  u.uOpacity.value = state === "lit" ? Math.min(0.9, base * 2.5 + 0.35) : state === "dim" ? base * 0.25 : base;
+  u.uColor.value.set(state === "lit" ? CORE : (mesh.userData.color as string));
+}
+
 export function setStreamColor(mesh: THREE.Mesh, colorHex: string) {
   mesh.userData.color = colorHex;
-  if (mesh.userData.state !== "lit") (mesh.material as THREE.ShaderMaterial).uniforms.uColor.value.set(colorHex);
+  if (mesh.userData.state !== "lit") uniforms(mesh).uColor.value.set(colorHex);
 }
 
 export function setStreamState(mesh: THREE.Mesh, state: StreamState) {
   if (mesh.userData.state === state) return;
   mesh.userData.state = state;
-  const u = (mesh.material as THREE.ShaderMaterial).uniforms;
-  const base = mesh.userData.opacity as number;
-  u.uOpacity.value = state === "lit" ? Math.min(0.9, base * 2.5 + 0.35) : state === "dim" ? base * 0.25 : base;
-  u.uColor.value.set(state === "lit" ? CORE : (mesh.userData.color as string));
+  paintStream(mesh);
+}
+
+/** Restyles a stream when its source's activity changes; at time `t` its train stays where it is. */
+export function setStreamStyle(mesh: THREE.Mesh, style: StreamStyle, t: number) {
+  const d = mesh.userData;
+  if (d.width === style.width && d.rate === style.rate && d.opacity === style.opacity) return;
+  // Same head position at t with the new rate: fract(t × rate + phase) is unchanged.
+  const phase = pulseHead(t, d.rate, d.phase) - t * style.rate;
+  d.phase = phase - Math.floor(phase);
+  d.rate = style.rate;
+  d.width = style.width;
+  d.opacity = style.opacity;
+  const u = uniforms(mesh);
+  u.uRate.value = d.rate;
+  u.uPhase.value = d.phase;
+  mesh.scale.x = mesh.scale.z = style.width;
+  paintStream(mesh);
 }
 
 /** Stretches a stream between two points, stopping at the nodes' edges. */
@@ -767,5 +830,5 @@ export function placeStream(
   mesh.quaternion.setFromUnitVectors(UP, dir);
   const width = mesh.userData.width as number;
   mesh.scale.set(width, length, width);
-  (mesh.material as THREE.ShaderMaterial).uniforms.uLength.value = length;
+  uniforms(mesh).uLength.value = length;
 }
