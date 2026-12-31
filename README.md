@@ -6,7 +6,7 @@ An interactive 3D map of the open AI model ecosystem. Explore model families, tr
 
 [![Data update](https://github.com/Azo5340/live-model-map/actions/workflows/checkup.yml/badge.svg)](https://github.com/Azo5340/live-model-map/actions/workflows/checkup.yml)
 
-Data is collected approximately every 10 minutes. The site is hosted on GitHub Pages and does not require a dedicated backend server.
+Statuses, prices and newly trending models are checked every 15 minutes; downloads, security scans and Elo ratings are refreshed every few hours. The site is hosted on GitHub Pages and does not require a dedicated backend server.
 
 ## What you can explore
 
@@ -37,11 +37,11 @@ Metrics are displayed only when available. Elo ratings are matched by normalized
 
 | Status | Color | Meaning |
 | --- | --- | --- |
-| Operational | Blue | Availability of at least 95% |
+| Operational | Green | Availability of at least 95% |
 | Degraded | Amber | Availability above 0% but below 95% |
 | Down | Red | No availability or no active provider remaining |
-| Security incident | Magenta | A flagged repository file or a manually reported incident |
-| Unknown | Violet | Model not served through OpenRouter |
+| Security incident | Pink | A flagged repository file or a manually reported incident |
+| Unknown | Gray | Model not served through OpenRouter |
 
 Security alerts are based on Hugging Face repository scans and manual reports. These scans do not establish that a model is safe against jailbreaks, data leaks or other vulnerabilities.
 
@@ -51,7 +51,9 @@ Are the most downloaded models also the best at reasoning?
 
 A daily evaluation targets the 30 most downloaded models on the map that are available through OpenRouter. It uses GSM8K and GSM-Symbolic to compare performance on original math problems, modified versions and harder variants requiring additional reasoning steps.
 
-Scores include 95% uncertainty estimates. The evaluation also identifies less popular models that significantly outperform models with at least ten times as many downloads, using a corrected exact McNemar test.
+The clearest result so far is about cost rather than ranking: among the most accurate models, some write several times more tokens per answer without being more accurate. On 31 December 2026, Qwen3.5-35B-A3B wrote 8.8× as many tokens as DeepSeek-V4.1-Flash-1017 (95% CI 7.5–9.8×) and got 95% of the questions right, against 98%. For anyone running a model, those tokens are waiting time and compute. Downloads, on the other hand, show no clear link with accuracy.
+
+Scores include 95% uncertainty estimates. The evaluation also identifies less popular models that significantly outperform models with at least ten times as many downloads, using an exact sign test over problems, corrected for the number of comparisons.
 
 A drop in performance on modified questions indicates sensitivity to changes in the problems; it does not, by itself, prove memorization.
 
@@ -69,7 +71,7 @@ flowchart LR
     F --> G[GitHub Pages]
 ```
 
-GitHub Actions runs the data collection pipeline approximately every 10 minutes, compares the results with the previous state and rebuilds the site. The browser checks for updated data every minute and animates detected changes.
+GitHub Actions runs the data collection pipeline every 15 minutes (started by an external cron service, since GitHub's own schedule often runs late), compares the results with the previous state and rebuilds the site. The browser checks for updated data every minute and animates detected changes.
 
 The frontend uses React, Three.js and `react-force-graph-3d`. It supports adaptive rendering quality and respects the system's reduced-motion preference.
 
@@ -102,7 +104,7 @@ python3 -m unittest discover -s tests -v
 live-model-map/
 ├── .github/workflows/  # Data updates, deployment and evaluation
 ├── pipeline/           # Data collection and reasoning evaluation
-├── sources/            # External data source integrations
+│   └── sources/        # Hugging Face, OpenRouter and LMArena clients
 ├── frontend/           # React application and 3D visualization
 ├── eval/               # Evaluation results
 ├── tests/              # Python tests
@@ -115,6 +117,7 @@ For deployment, scheduled updates, API keys and manual incident reporting, see t
 
 - Updates are periodic, not real-time. Workflow delays and API rate limits can leave data temporarily out of date.
 - Hugging Face downloads are a proxy for popularity, not a measurement of active users or API traffic.
+- The map keeps models that are trending on Hugging Face or served on OpenRouter; a model that has been neither for 30 days leaves it.
 - Availability reflects OpenRouter coverage rather than the status of every possible hosting provider.
 - Latency, request volume, error rates and live user counts are not tracked.
 - Security scans and reasoning benchmarks cover specific risks and tasks, not overall model safety or intelligence.

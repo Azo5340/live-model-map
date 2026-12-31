@@ -2,6 +2,10 @@
 
 Design · 24 November 2026 · Approved
 
+This is the plan as written before the first run. The dated updates at the end record what each run
+showed and what changed as a result; where they differ from the plan, the updates describe the
+current behaviour.
+
 ## Why
 
 Live Model Map already shows which open models people download and whether they're up. What it
@@ -67,9 +71,9 @@ finding, something like:
 2. Brand-new generated problems. Nobody has seen them, but there's nothing to compare with.
 3. **Both: known problems, and the same problems with names and numbers changed. Chosen.**
 
-**The maths.**
-1. **A margin of error on every score.** 70 % on 60 problems really means "somewhere around
-   58–80 %", and the map says so.
+**The math.**
+1. **A margin of error on every score.** 70% on 60 problems really means "somewhere around
+   58–80%", and the map says so.
 2. **Is the gap between two models real?** Both answered the same problems, so I can check whether
    the difference is real or just luck. If it's luck, the map says "tied".
 3. **Popularity vs quality.** First, does the download ranking match the quality ranking? Then,
@@ -77,7 +81,7 @@ finding, something like:
 4. **Claimed vs measured.** The gap between what authors publish and what I get, model by model and
    author by author.
 5. **One quality scale.** My results and LMArena's ratings combined into a single score (Bradley-Terry,
-   the same maths LMArena uses).
+   the same math LMArena uses).
 6. **Only if money runs short:** work out which problems tell models apart best and keep only those,
    so I can test with fewer questions (item response theory).
 
@@ -94,14 +98,14 @@ Before adding anything, the map's own data has to be solid:
 
 ### The problems
 
-- 60 problems picked from GSM8K, a well-known set of maths word problems, always the same 60.
+- 60 problems picked from GSM8K, a well-known set of math word problems, always the same 60.
 - For each one, its rewritten version from GSM-Symbolic (Apple's study): same problem, different
   names and numbers. If the licence doesn't allow that, I write the variants myself and say so.
-- GSM8K is easy for recent models (often 90 %+), so it may not separate them much. If that happens,
+- GSM8K is easy for recent models (often 90%+), so it may not separate them much. If that happens,
   I add GSM-Symbolic's harder version (extra steps in each problem) to rank them, and keep the
   original pair for the "remembering" test.
-- The repo only keeps the problem IDs, not the text, in case the licence forbids sharing it. The text
-  is downloaded when the job runs.
+- The repo only keeps the problem IDs and their numeric reference answers, not the text, in case the
+  licence forbids sharing it. The text is downloaded when the job runs.
 - Every answer is a number, so grading is automatic. Every model gets the same instructions and has
   to end with `Answer: <number>`. One try per problem, no randomness where the model allows it.
 - Answers are capped at 12,000 tokens (4,000 until 16 December 2026, see below) so "thinking" models
@@ -125,7 +129,7 @@ Before adding anything, the map's own data has to be solid:
   - recomputes all the numbers for the site.
 - The raw answers are saved in the repo, in an `eval/` folder. That's the history, and anyone can
   redo the numbers from it.
-- Plain Python if possible. A maths library is fine if it makes the code clearer.
+- Plain Python if possible. A math library is fine if it makes the code clearer.
 
 ### The numbers
 
@@ -162,15 +166,15 @@ Before adding anything, the map's own data has to be solid:
 - Exact wording of the instructions and how to read the answer, written up on the explanation page.
 - How many problems per set (60 to start, adjusted to the budget).
 - Colours and the layout of the new panel.
-- Whether to use step 6 of the maths, depending on what the first run costs.
+- Whether to use step 6 of the math, depending on what the first run costs.
 
 ## Update after the first run (8 December 2026)
 
-14 models, 1,343 answers, 0.69 $. What it showed, and what changed:
+14 models, 1,343 answers, $0.69. What it showed, and what changed:
 
-- **The paired problems are too easy.** 13 of the 14 models got 93–100 % of the originals right, so
+- **The paired problems are too easy.** 13 of the 14 models got 93–100% of the originals right, so
   every model was statistically tied with 12 others, and the download/quality correlation could not
-  be pinned down (ρ = 0.17, 95 % CI −0.39 to 0.63). As planned above, each model now also gets 100
+  be pinned down (ρ = 0.17, 95% CI −0.39 to 0.63). As planned above, each model now also gets 100
   harder versions (50 from GSM-Symbolic P1, one extra step; 50 from P2, two extra steps), asked
   once each. They count in the quality ranking and the "tied" test, never in the "remembering"
   test, which still compares the original and renumbered versions only.
@@ -189,7 +193,7 @@ Before adding anything, the map's own data has to be solid:
 
 ## Update: replies cut off (16 December 2026)
 
-The harder problems did separate the models (62–99 % right on the 8 December run), but most of the
+The harder problems did separate the models (62–99% right on the 8 December run), but most of the
 gap was not reasoning. 264 of the 384 missed harder problems were replies still unfinished at the
 4,000-token cap, scored as wrong. Qwen3-14B, the model the headline said "reasons worse", was right
 80 times out of the 82 it finished; 18 of its 20 losses against DeepSeek-V4-Flash-0731 were cut-offs.
@@ -204,17 +208,29 @@ The ranking was mostly measuring who thinks for longest.
 
 ## Update: token efficiency (31 December 2026)
 
-With replies no longer cut off, the most accurate models are close: 30 of 34 get 85–99 % of the
-harder problems right, and downloads still don't predict which ones (ρ = −0.23, 95 % CI −0.55 to
-0.15). What does differ, by far, is how much they write to get there. Among the 14 models that get
-at least 95 % of the harder problems right, the median reply runs from 243 to 2,140 tokens, and
-writing more doesn't buy accuracy (ρ = −0.15 between tokens and harder-problem score, 95 % CI −0.52
-to 0.23). For anyone running these models, tokens are waiting time and compute.
+With replies no longer cut off, the most accurate models are close: 32 of 34 get 85–99% of the
+harder problems right, and downloads still don't predict which ones (ρ = −0.23 over 34 models, 95% CI
+−0.55 to 0.15). What does differ, by far, is how much they write to get there. Among the 14 models
+that get at least 95% of the harder problems right, the median reply runs from 243 to 2,140 tokens.
+Across all 34 models, writing more shows no benefit in accuracy (ρ = −0.15 between tokens and
+harder-problem score, 95% CI −0.52 to 0.23). For anyone running these models, tokens are waiting time and compute.
 
-- Each model now shows its median tokens per answer (hidden reasoning included).
-- The headline's first rule reports the widest token gap between two models that are equally
-  accurate (tied, McNemar) and among the most accurate (the best model and those tied with it). The
-  gap is the ratio of their median tokens on the questions both answered, with a 95 % interval from
-  resampling those questions, and is only reported when the interval stays above 2×.
-- On 31 December: Qwen3.5-35B-A3B writes 8.8× as much as DeepSeek-V4.1-Flash-1017 (95 % CI 7.7–9.5×)
-  for the same accuracy, 2,140 tokens per answer against 243.
+- Each model shows its median tokens per answer (hidden reasoning included).
+- **Problems, not questions, are the unit of chance.** A GSM8K problem, its version with new names and
+  numbers, and its harder P1/P2 versions are not independent: a model that understands the problem
+  tends to get all of them. So "tied" and "beats" use an exact sign test over problems: for two
+  models, the net difference per problem (questions A got right and B wrong, minus the reverse) is as
+  likely to be negative as positive if there is no real difference, and the observed total is
+  compared with every sign choice, counted exactly. With one question per problem this is McNemar's
+  test. The intervals that compare models resample whole problems; a single model's score keeps its
+  Wilson interval.
+- **The headline's first rule** reports the widest token gap between two of the most accurate models.
+  Only models that answered every question take part, and both must be the best model or tied with
+  it. The model writing more must also be no more accurate: the 95% upper bound of its accuracy edge
+  over the other is at most 2 points. The ratio of median tokens per answer, and its 95% lower bound,
+  must both be at least 2×; among the pairs that qualify, the largest ratio is reported. A first
+  version of this rule called such pairs "equally accurate" because their difference wasn't
+  significant. That overstated it: the leaner model was, if anything, slightly more accurate. The
+  rule now claims only what the test supports.
+- On 31 December: Qwen3.5-35B-A3B writes 8.8× as many tokens as DeepSeek-V4.1-Flash-1017 (95% CI
+  7.5–9.8×) and is no more accurate: 95% right with 2,140 tokens per answer, against 98% with 243.

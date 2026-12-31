@@ -24,25 +24,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
-      - run: pip install certifi
 
       - name: Evaluate
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          # Optional repository variable; the script defaults to 10 $.
+          # Optional repository variable; the script defaults to $10.
           EVAL_BUDGET_USD: ${{ vars.EVAL_BUDGET_USD }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          MODELS_URL: https://azo5340.github.io/live-model-map/data/models.json
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python pipeline/evaluate.py --models-url https://azo5340.github.io/live-model-map/data/models.json --dry-run
+          if [ "$DRY_RUN" = "true" ]; then
+            python pipeline/evaluate.py --models-url "$MODELS_URL" --dry-run
           else
             # Stop asking after 4 h so there is always time to save what was paid for.
-            python pipeline/evaluate.py --models-url https://azo5340.github.io/live-model-map/data/models.json --out eval --deadline-minutes 240
+            python pipeline/evaluate.py --models-url "$MODELS_URL" --out eval --deadline-minutes 240
           fi
 
       # Runs even if the evaluation failed: answers already paid for must never be lost,
