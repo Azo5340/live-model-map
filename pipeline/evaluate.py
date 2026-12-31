@@ -6,7 +6,8 @@
 1. Picks the most downloaded map models that OpenRouter serves.
 2. Asks each one the paired problems, then the harder versions, it hasn't
    answered yet, several models at a time, stopping before the budget could
-   be crossed (EVAL_BUDGET_USD, default 10 $).
+   be crossed (EVAL_BUDGET_USD, default 10 $). A model that has left the top
+   since its test still gets its cut-off replies asked again.
 3. Appends every raw answer to answers.jsonl and rewrites eval.json.
 """
 
@@ -23,7 +24,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from eval_problems import load_harder, load_problems
-from eval_runner import SSL_CONTEXT, FakeClient, OpenRouterClient, load_answers, run, spent_so_far
+from eval_runner import (
+    SSL_CONTEXT, FakeClient, OpenRouterClient, current_answers, cut_short, load_answers, run, spent_so_far,
+)
 from eval_summary import summarize
 
 OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
@@ -123,12 +126,21 @@ def main(argv: list[str] | None = None) -> Path:
             raise SystemExit("OPENROUTER_API_KEY is not set: add it as a repository secret (or use --dry-run).")
 
     answers_path = out / "answers.jsonl"
-    spent = spent_so_far(load_answers(answers_path))
-    price = {catalogue[n["id"].lower()]["openrouter_id"]: catalogue[n["id"].lower()]["price"] for n in candidates}
+    previous = load_answers(answers_path)
+    spent = spent_so_far(previous)
+    # A model that has left the top since its test still gets its cut-off replies asked
+    # again, so every tested model is scored under the same token limit.
+    chosen = {n["id"] for n in candidates}
+    cut = {(a["model_id"], a["pid"], a["variant"]) for a in current_answers(previous) if cut_short(a)}
+    former = sorted({mid for mid, _, _ in cut if mid not in chosen and mid.lower() in catalogue})
+    asked = [n["id"] for n in candidates] + former
+    price = {catalogue[m.lower()]["openrouter_id"]: catalogue[m.lower()]["price"] for m in asked}
     if not args.dry_run:
         client = OpenRouterClient(key, price)
     deadline = time.monotonic() + 60 * args.deadline_minutes if args.deadline_minutes else None
     todo = [(n["id"], catalogue[n["id"].lower()]["openrouter_id"], q) for n in candidates for q in questions]
+    todo += [(m, catalogue[m.lower()]["openrouter_id"], q) for m in former for q in questions
+             if (m, q.pid, q.variant) in cut]
     spent = run(client, todo, answers_path, budget, spent, price, deadline=deadline, workers=args.workers)
 
     answers = load_answers(answers_path)

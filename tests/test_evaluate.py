@@ -39,6 +39,28 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual(sorted(summary["models"]), ["org/model-2", "org/model-3", "org/model-4"])
         self.assertEqual((summary["problems"], summary["harder"]), (4, 3))
 
+    def test_model_out_of_the_top_gets_only_its_cut_off_replies_asked_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            graph = {"nodes": [node(i, 1000 * (i + 1)) for i in range(6)]}
+            models_file = Path(tmp) / "models.json"
+            models_file.write_text(json.dumps(graph))
+            catalogue = {f"org/model-{i}": {"openrouter_id": f"org/m{i}", "price": (1e-7, 4e-7, 0.0)} for i in range(5)}
+            out = Path(tmp) / "eval"
+            out.mkdir()
+            # Tested earlier, now below the top 3: model-0 is still served, model-5 never was.
+            old = [{"model_id": m, "pid": "1:0", "variant": "known", "correct": False, "truncated": True,
+                    "cost": 0.01} for m in ("org/model-0", "org/model-5")]
+            (out / "answers.jsonl").write_text("".join(json.dumps(a) + "\n" for a in old))
+            with mock.patch.object(evaluate, "load_problems", return_value=PROBLEMS), \
+                    mock.patch.object(evaluate, "load_harder", return_value=HARDER), \
+                    mock.patch.object(evaluate, "fetch_catalogue", return_value=catalogue), \
+                    mock.patch.object(evaluate, "fetch_claimed", return_value={}):
+                evaluate.main(["--models-url", models_file.as_uri(), "--out", str(out), "--dry-run", "--top", "3"])
+            lines = [json.loads(line) for line in (out / "answers.jsonl").read_text().splitlines()]
+        new = [a for a in lines[2:] if a["model_id"] in ("org/model-0", "org/model-5")]
+        self.assertEqual([(a["model_id"], a["pid"], a["variant"]) for a in new], [("org/model-0", "1:0", "known")])
+        self.assertEqual(len(lines), 2 + 3 * (4 * 2 + 3) + 1)
+
     def test_claimed_gsm8k_from_model_index(self):
         card = {"model-index": [{"results": [
             {"dataset": {"name": "MMLU", "type": "mmlu"}, "metrics": [{"type": "acc", "value": 70}]},
