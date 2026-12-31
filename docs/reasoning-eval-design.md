@@ -201,3 +201,20 @@ The ranking was mostly measuring who thinks for longest.
   counts every call.
 - Each model's panel shows how many of its replies ran out of room, so a low score that comes from
   long replies is told apart from wrong answers.
+
+## Update: token efficiency (31 December 2026)
+
+With replies no longer cut off, the most accurate models are close: 30 of 34 get 85–99 % of the
+harder problems right, and downloads still don't predict which ones (ρ = −0.23, 95 % CI −0.55 to
+0.15). What does differ, by far, is how much they write to get there. Among the 14 models that get
+at least 95 % of the harder problems right, the median reply runs from 243 to 2,140 tokens, and
+writing more doesn't buy accuracy (ρ = −0.15 between tokens and harder-problem score, 95 % CI −0.52
+to 0.23). For anyone running these models, tokens are waiting time and compute.
+
+- Each model now shows its median tokens per answer (hidden reasoning included).
+- The headline's first rule reports the widest token gap between two models that are equally
+  accurate (tied, McNemar) and among the most accurate (the best model and those tied with it). The
+  gap is the ratio of their median tokens on the questions both answered, with a 95 % interval from
+  resampling those questions, and is only reported when the interval stays above 2×.
+- On 31 December: Qwen3.5-35B-A3B writes 8.8× as much as DeepSeek-V4.1-Flash-1017 (95 % CI 7.7–9.5×)
+  for the same accuracy, 2,140 tokens per answer against 243.

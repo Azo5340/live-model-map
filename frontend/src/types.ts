@@ -126,6 +126,8 @@ export interface ModelEval {
   drop: { mean: number; lo: number; hi: number } | null;
   memorises: boolean;
   truncated: number;
+  /** Median tokens written per answer, hidden reasoning included. */
+  tokens?: number | null;
   claimed_gsm8k: number | null;
   quality: { value: number; lo: number | null; hi: number | null; source: "both" | "measured" | "arena" } | null;
   /** Clearly out-reasons a model downloaded at least 10× more (the models are listed in `beats`). */
@@ -146,6 +148,16 @@ export interface EvalSummary {
   max_tokens?: number;
   scale: "arena" | "separate";
   popularity: { spearman: number; lo: number; hi: number; n: number } | null;
+  /** Widest token gap between two equally accurate models among the most accurate (ratio of medians, 95% CI). */
+  efficiency?: {
+    lean: string;
+    verbose: string;
+    ratio: number;
+    lo: number;
+    hi: number;
+    lean_tokens: number;
+    verbose_tokens: number;
+  } | null;
   headline: string | null;
   names: Record<string, string>;
   models: Record<string, ModelEval>;

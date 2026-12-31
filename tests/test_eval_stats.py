@@ -4,10 +4,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 
-from eval_stats import bootstrap_spearman, mcnemar_p, paired_bootstrap_diff, spearman, wilson  # noqa: E402
+from eval_stats import (  # noqa: E402
+    bootstrap_spearman, mcnemar_p, median, paired_bootstrap_diff, paired_bootstrap_ratio, spearman, wilson,
+)
 
 
 class BasicStatsTest(unittest.TestCase):
+    def test_median_odd_and_even(self):
+        self.assertEqual((median([3, 1, 2]), median([4, 1, 3, 2])), (2.0, 2.5))
+
+    def test_ratio_of_medians_with_interval(self):
+        lean = [100 + i for i in range(50)]
+        ratio, lo, hi = paired_bootstrap_ratio(lean, [3 * x for x in lean])
+        self.assertAlmostEqual(ratio, 3.0)
+        self.assertTrue(lo <= 3.0 <= hi and hi - lo < 0.01)
+
     def test_wilson_known_value(self):  # 42/60
         lo, hi = wilson(42, 60)
         self.assertEqual((round(lo, 3), round(hi, 3)), (0.575, 0.801))

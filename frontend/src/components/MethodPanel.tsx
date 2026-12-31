@@ -36,7 +36,8 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
           </button>
         </header>
         <p>
-          The question: do the models people download most actually reason better? Each day, the most downloaded
+          The questions: do the models people download most actually reason better, and how much do they write to
+          get there? Each day, the most downloaded
           open models that OpenRouter serves get {evaluation.problems} maths word problems, twice
           {evaluation.harder ? `, then ${evaluation.harder} harder ones` : ""}.
         </p>
@@ -71,6 +72,15 @@ export default function MethodPanel({ evaluation, onClose }: { evaluation: EvalS
           <li>
             The combined score puts these results and LMArena ratings on one scale (Bradley-Terry, the maths LMArena
             uses){evaluation.scale === "separate" ? "; for now too few models have both, or the two rankings don't agree well enough, so the scales are kept apart" : ""}.
+          </li>
+          <li>
+            "Tokens per answer" is the median length of a model's replies, hidden reasoning included. For anyone
+            running the model, it is waiting time and compute. Two models count as equally accurate only when the gap
+            between them could be luck (the "tied" test above), and a token gap is only reported when its 95% margin
+            of error stays above 2×
+            {evaluation.efficiency
+              ? `: right now ${evaluation.names[evaluation.efficiency.verbose] ?? evaluation.efficiency.verbose} writes ${evaluation.efficiency.ratio.toFixed(1)}× as much as ${evaluation.names[evaluation.efficiency.lean] ?? evaluation.efficiency.lean} (95% CI ${evaluation.efficiency.lo.toFixed(1)}–${evaluation.efficiency.hi.toFixed(1)}×), for the same accuracy.`
+              : "."}
           </li>
           <li>
             "Underrated" means clearly beating, on the same problems, a model downloaded at least 10× more (McNemar

@@ -55,6 +55,29 @@ def paired_bootstrap_diff(
     return mean, lo, hi
 
 
+def median(values: list[float]) -> float:
+    s = sorted(values)
+    mid = len(s) // 2
+    return float(s[mid]) if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+
+def paired_bootstrap_ratio(
+    a: list[float], b: list[float], iters: int = 1000, seed: int = 0
+) -> tuple[float, float, float]:
+    """median(b) / median(a) on the same problems, with a 95 % bootstrap interval."""
+    n = len(a)
+    if n == 0 or median(a) <= 0:
+        return 0.0, 0.0, 0.0
+    rng = random.Random(seed)
+    samples = []
+    for _ in range(iters):
+        idx = [rng.randrange(n) for _ in range(n)]
+        lean = median([a[i] for i in idx])
+        samples.append(median([b[i] for i in idx]) / lean if lean > 0 else float("inf"))
+    lo, hi = _percentiles(samples)
+    return median(b) / median(a), lo, hi
+
+
 def _ranks(values: list[float]) -> list[float]:
     """1-based ranks, ties get the average of their ranks."""
     order = sorted(range(len(values)), key=lambda i: values[i])

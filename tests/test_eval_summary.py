@@ -18,6 +18,10 @@ def answers_for(model_id, known_right, modified_right, n=60):
     return out
 
 
+def with_tokens(answers, completion):
+    return [{**a, "tokens": {"prompt": 100, "completion": completion}} for a in answers]
+
+
 def node(model_id, downloads, elo=None):
     return {"id": model_id, "name": model_id.upper(), "usage": {"download_count_24h": downloads},
             "metrics": {"elo_score": elo}}
@@ -124,6 +128,34 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual((e["models"]["a"]["known"]["k"], e["models"]["a"]["known"]["n"]), (1, 1))
         self.assertEqual(e["models"]["a"]["truncated"], 0)
         self.assertAlmostEqual(e["spent_usd"], 0.005)  # both calls were paid for
+
+    def test_tokens_per_answer_is_the_median(self):
+        answers = with_tokens(answers_for("a", 60, 60), 300)
+        answers[0]["tokens"]["completion"] = 12000  # one reply that ran out of room barely moves it
+        self.assertEqual(self.summary(answers, [node("a", 1)])["models"]["a"]["tokens"], 300)
+
+    def test_same_accuracy_several_times_the_tokens(self):
+        answers = with_tokens(answers_for("a", 58, 58), 200) + with_tokens(answers_for("b", 58, 58), 1000)
+        s = self.summary(answers, [node("a", 1), node("b", 1)])
+        eff = s["efficiency"]
+        self.assertEqual((eff["lean"], eff["verbose"], eff["lean_tokens"], eff["verbose_tokens"]), ("a", "b", 200, 1000))
+        self.assertAlmostEqual(eff["ratio"], 5.0)
+        self.assertEqual(s["headline"], "Same accuracy, 5.0× the tokens (95% CI 5.0–5.0×): B writes 1,000 per answer, A 200.")
+
+    def test_no_token_gap_claimed_between_unequal_models(self):
+        answers = with_tokens(answers_for("a", 60, 60), 200) + with_tokens(answers_for("b", 30, 30), 1000)
+        self.assertIsNone(self.summary(answers, [node("a", 1), node("b", 1)])["efficiency"])
+
+    def test_small_token_gap_not_claimed(self):
+        answers = with_tokens(answers_for("a", 58, 58), 200) + with_tokens(answers_for("b", 58, 58), 300)
+        self.assertIsNone(self.summary(answers, [node("a", 1), node("b", 1)])["efficiency"])
+
+    def test_token_gap_only_among_the_most_accurate(self):
+        # c and d are tied with each other (20× apart) but clearly behind a and b (3× apart).
+        answers = (with_tokens(answers_for("a", 60, 60), 100) + with_tokens(answers_for("b", 60, 60), 300)
+                   + with_tokens(answers_for("c", 30, 30), 100) + with_tokens(answers_for("d", 30, 30), 2000))
+        eff = self.summary(answers, [node(m, 1) for m in "abcd"])["efficiency"]
+        self.assertEqual((eff["lean"], eff["verbose"]), ("a", "b"))
 
     def test_underrated_needs_a_clear_win_over_a_10x_more_downloaded_model(self):
         s = self.summary(answers_for("small", 60, 60) + answers_for("big", 30, 30),

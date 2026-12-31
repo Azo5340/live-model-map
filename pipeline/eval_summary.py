@@ -6,12 +6,21 @@ that is clearly more than chance, "tied" means the gap could be luck,
 headline is only written when one of its rules actually holds. Both "remembers"
 and "underrated" tighten their threshold for the number of tests made
 (Bonferroni), so testing many models doesn't produce flags by luck.
+
+Efficiency: how many tokens a model writes per answer (median, hidden
+reasoning included). For anyone running a model, that is waiting time and
+compute. Two models only count as equally accurate when the gap between them
+could be luck, and a token gap is only reported when its 95 % interval is
+clearly above MIN_TOKEN_RATIO.
 """
 
 import random
 
 from eval_runner import MAX_TOKENS, current_answers
-from eval_stats import bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, paired_bootstrap_diff, spearman, wilson
+from eval_stats import (
+    bootstrap_spearman, bradley_terry, fit_linear, mcnemar_p, median, paired_bootstrap_diff, paired_bootstrap_ratio,
+    spearman, wilson,
+)
 
 MIN_FOR_MEMORISES = 30  # answers per set before a drop can be called
 MIN_ARENA_OVERLAP = 5  # models with both scores before putting them on one scale
@@ -22,6 +31,8 @@ DOWNLOAD_GAP = 10  # "underrated": clearly beats a model with at least this many
 PAIRED = ("known", "modified")
 HARDER = ("p1", "p2")
 QUALITY_RESAMPLES = 200
+MIN_TOKEN_RATIO = 2.0  # "same accuracy, N× the tokens" only when the interval is above this
+MIN_FOR_EFFICIENCY = 100  # answers a model needs before its token use is compared
 
 
 def _score(answers: list[dict]) -> dict:
@@ -107,6 +118,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
             "drop": drop,
             "memorises": clear_drop and len(known) >= MIN_FOR_MEMORISES and len(modified) >= MIN_FOR_MEMORISES,
             "truncated": sum(bool(a.get("truncated")) for a in rows),
+            "tokens": round(median([_tokens(a) for a in rows])) if any("tokens" in a for a in rows) else None,
             "claimed_gsm8k": claimed.get(mid),
             "quality": None,
             "underrated": False,
@@ -170,7 +182,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
             if mid not in entries:
                 entries[mid] = {
                     "known": None, "modified": None, "harder": None, "drop": None, "memorises": False,
-                    "truncated": 0, "claimed_gsm8k": claimed.get(mid), "underrated": False, "beats": [],
+                    "truncated": 0, "tokens": None, "claimed_gsm8k": claimed.get(mid), "underrated": False, "beats": [],
                     "tied_with": [],
                     "downloads": downloads.get(mid, 0),
                     "quality": {"value": rating, "lo": None, "hi": None, "source": "arena"},
@@ -195,6 +207,7 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
         "max_tokens": MAX_TOKENS,
         "scale": scale,
         "popularity": popularity,
+        "efficiency": _efficiency(entries, by_model),
         "names": {mid: nodes[mid]["name"] for mid in entries if mid in nodes},
         "models": entries,
     }
@@ -202,24 +215,63 @@ def summarize(answers: list[dict], models: list[dict], claimed: dict[str, float 
     return summary
 
 
+def _tokens(answer: dict) -> int:
+    return (answer.get("tokens") or {}).get("completion") or 0
+
+
+def _efficiency(entries: dict[str, dict], by_model: dict[str, list[dict]]) -> dict | None:
+    """The widest token gap between two models that are equally accurate and among the most accurate.
+
+    "Among the most accurate" = the best model and those tied with it; "equally accurate" =
+    tied with each other (McNemar, see "tied_with"). The gap is the ratio of their median
+    tokens per answer on the questions both answered, with a 95 % interval from resampling them.
+    """
+    scored = {m: e for m, e in entries.items() if len(by_model.get(m, [])) >= MIN_FOR_EFFICIENCY and e.get("tokens")}
+    if len(scored) < 2:
+        return None
+    accuracy = {m: sum(a["correct"] for a in by_model[m]) / len(by_model[m]) for m in scored}
+    best = max(scored, key=lambda m: (accuracy[m], -scored[m]["tokens"]))
+    top = [best] + [m for m in scored[best]["tied_with"] if m in scored]
+    pairs = [(scored[b]["tokens"] / scored[a]["tokens"], a, b) for a in top for b in top
+             if a != b and b in scored[a]["tied_with"] and scored[b]["tokens"] > scored[a]["tokens"]]
+    if not pairs:
+        return None
+    _, lean, verbose = max(pairs)
+    a_by = {(x["pid"], x["variant"]): _tokens(x) for x in by_model[lean]}
+    b_by = {(x["pid"], x["variant"]): _tokens(x) for x in by_model[verbose]}
+    shared = sorted(a_by.keys() & b_by.keys())
+    ratio, lo, hi = paired_bootstrap_ratio([a_by[k] for k in shared], [b_by[k] for k in shared])
+    if lo < MIN_TOKEN_RATIO:
+        return None
+    return {"lean": lean, "verbose": verbose, "ratio": ratio, "lo": lo, "hi": hi,
+            "lean_tokens": scored[lean]["tokens"], "verbose_tokens": scored[verbose]["tokens"]}
+
+
 def headline(summary: dict) -> str | None:
     models = summary.get("models") or {}
     names = summary.get("names") or {}
 
-    # 1. Popular models clearly out-reasoned by a model with 10x fewer downloads (see "beats").
+    # 1. Equally accurate models, one writing several times more tokens per answer (see "efficiency").
+    eff = summary.get("efficiency")
+    if eff:
+        return (f"Same accuracy, {eff['ratio']:.1f}× the tokens (95% CI {eff['lo']:.1f}–{eff['hi']:.1f}×): "
+                f"{names.get(eff['verbose'], eff['verbose'])} writes {eff['verbose_tokens']:,} per answer, "
+                f"{names.get(eff['lean'], eff['lean'])} {eff['lean_tokens']:,}.")
+
+    # 2. Popular models clearly out-reasoned by a model with 10x fewer downloads (see "beats").
     beaten = {b for e in models.values() for b in e.get("beats") or []}
     if beaten:
         tested = sum(1 for e in models.values() if e.get("known"))
         return (f"{len(beaten)} of the {tested} most downloaded models tested reason worse than "
                 f"a model with 10× fewer downloads.")
 
-    # 2. The clearest case of remembering answers.
+    # 3. The clearest case of remembering answers.
     remembering = [(e["drop"]["mean"], m) for m, e in models.items() if e.get("memorises")]
     if remembering:
         mean, m = max(remembering)
         return f"{names.get(m, m)} drops {round(100 * mean)} points when only the numbers change."
 
-    # 3. How downloads and quality relate: only called a link when the interval excludes zero.
+    # 4. How downloads and quality relate: only called a link when the interval excludes zero.
     p = summary.get("popularity")
     if not p:
         return None

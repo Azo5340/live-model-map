@@ -20,6 +20,7 @@ export default function QualitySection({ evaluation, modelId }: { evaluation: Ev
           {e.modified && <Row label="New numbers" value={score(e.modified)} />}
           {e.drop && <Row label="Drop" value={`${Math.round(100 * e.drop.mean)} pts`} />}
           {e.harder && <Row label="Harder versions" value={score(e.harder)} />}
+          {e.tokens != null && <Row label="Tokens per answer" value={`${e.tokens.toLocaleString("en-US")} (median)`} />}
           {e.truncated > 0 && <Row label="Ran out of room" value={`${e.truncated} of ${asked} answers`} />}
           {e.claimed_gsm8k != null && <Row label="Authors claim" value={pct(e.claimed_gsm8k)} />}
           {e.quality && <Row label="Score" value={fmt(Math.round(e.quality.value))} />}

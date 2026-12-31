@@ -25,8 +25,8 @@ export default function AboutCard({
         </p>
         <p>
           The platform helps users make more informed decisions by identifying popular and operational models,
-          uncovering high-performing yet underutilized alternatives, and highlighting service disruptions or potential
-          security risks.
+          uncovering high-performing yet underutilized alternatives, showing which models reach the same accuracy with
+          far fewer tokens, and highlighting service disruptions or potential security risks.
         </p>
         <p>
           Data is automatically collected every 15 minutes from three major sources: Hugging Face for download

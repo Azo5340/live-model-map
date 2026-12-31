@@ -160,6 +160,7 @@ function qualityLine(e: ModelEval | undefined): string {
   const parts = [`Known ${pct(e.known.k / e.known.n)}`];
   if (e.modified) parts.push(`new numbers ${pct(e.modified.k / e.modified.n)}`);
   if (e.harder) parts.push(`harder ${pct(e.harder.k / e.harder.n)}`);
+  if (e.tokens != null) parts.push(`${fmt(e.tokens)} tokens/answer`);
   if (e.memorises) parts.push("drops on new numbers");
   else if (isUnderrated(e)) parts.push("underrated");
   return parts.join(" · ");
