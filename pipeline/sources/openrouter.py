@@ -1,7 +1,9 @@
-"""Price and served context window for open models listed on OpenRouter.
+"""OpenRouter source for the Live Model Map: price, served context window and live status.
 
 OpenRouter's public catalogue (no API key needed) tags many open models with
-their Hugging Face repo id, which is how we join the two sources.
+their Hugging Face repo id, which is how we join the two sources
+(fetch_openrouter). Each model's endpoints list gives the uptime of every
+provider serving it (fetch_status).
 
 cost_per_1k_tokens is a blended price: 3 input tokens for 1 output token,
 in USD per 1,000 tokens.
@@ -10,6 +12,8 @@ in USD per 1,000 tokens.
 from web import NETWORK_ERRORS, get_json
 
 OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
+# A provider whose uptime (%) is at least this counts as working.
+OPERATIONAL_UPTIME = 95
 
 
 def _blended_cost_per_1k(pricing: dict) -> float | None:
@@ -27,10 +31,12 @@ def fetch_status(openrouter_id: str) -> tuple[str, str, float] | None:
     """Availability of a model across the providers serving it on OpenRouter.
 
     The model counts as usable if at least one provider serves it, so the best
-    provider's uptime over the last 30 minutes decides (the 5-minute figure
-    flaps too much for a check every 10 minutes):
-    >= 95% operational, > 0% degraded, otherwise (or no provider left) down.
-    Returns (status, human-readable detail, best uptime in %), or None if the lookup failed.
+    provider's uptime decides: >= 95% operational, > 0% degraded, otherwise (or
+    no provider left) down. Each provider's uptime over the last 30 minutes is
+    used, or over the last 5 minutes when it has no 30-minute figure (the
+    5-minute figure alone flaps too much for a check every 15 minutes).
+    Returns (status, human-readable detail, best uptime in %), or None if the
+    lookup failed or no provider reports an uptime; it never raises.
     """
     # Keep any ":free" suffix: free-only models have no endpoints under the bare slug.
     try:
@@ -40,18 +46,22 @@ def fetch_status(openrouter_id: str) -> tuple[str, str, float] | None:
     if not endpoints:
         return "down", "No provider serves this model on OpenRouter", 0.0
 
-    uptimes = [
-        e.get("uptime_last_30m") if e.get("uptime_last_30m") is not None else e.get("uptime_last_5m")
-        for e in endpoints
-    ]
-    uptimes = [u for u in uptimes if u is not None]
-    if not uptimes:
+    readings = []  # (uptime in %, window it covers) for each provider that reports one
+    try:
+        for e in endpoints:
+            for key, window in (("uptime_last_30m", "30-min"), ("uptime_last_5m", "5-min")):
+                if e.get(key) is not None:
+                    readings.append((float(e[key]), window))
+                    break
+    except (AttributeError, TypeError, ValueError):  # a malformed reply counts as a failed lookup
         return None
-    best = max(uptimes)
-    healthy = sum(1 for u in uptimes if u >= 95)
-    detail = f"{healthy}/{len(endpoints)} providers OK, best 30-min availability: {best:.0f}%"
-    availability = round(float(best), 1)
-    if best >= 95:
+    if not readings:
+        return None
+    best, window = max(readings, key=lambda r: r[0])
+    healthy = sum(1 for uptime, _ in readings if uptime >= OPERATIONAL_UPTIME)
+    availability = round(best, 1)
+    detail = f"{healthy}/{len(readings)} providers OK, best {window} availability: {availability:g}%"
+    if best >= OPERATIONAL_UPTIME:
         return "operational", detail, availability
     if best > 0:
         return "degraded", detail, availability
@@ -78,9 +88,16 @@ def by_hf_repo(catalogue: list[dict], describe) -> dict[str, dict]:
 
 
 def fetch_openrouter() -> dict[str, dict]:
-    """Return {hugging face repo id (lowercase): {"cost_per_1k_tokens", "context_window", "openrouter_id"}}."""
-    return by_hf_repo(get_json(OPENROUTER_MODELS)["data"], lambda entry: {
+    """Return {hugging face repo id (lowercase): {"cost_per_1k_tokens", "context_window", "openrouter_id"}}.
+
+    Raises if the catalogue can't be read, or if it tags no model with a Hugging
+    Face repo id: an empty answer must not pass for "OpenRouter serves none of them".
+    """
+    models = by_hf_repo(get_json(OPENROUTER_MODELS)["data"], lambda entry: {
         "cost_per_1k_tokens": _blended_cost_per_1k(entry.get("pricing") or {}),
         "context_window": entry.get("context_length"),
         "openrouter_id": entry["id"],
     })
+    if not models:
+        raise ValueError("the catalogue tags no model with a Hugging Face repo id")
+    return models
