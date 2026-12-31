@@ -10,15 +10,16 @@ The harder versions ("p1": one extra step, "p2": two) spread them out and
 drive the quality ranking.
 
 The dataset's licence (CC BY-NC-ND 4.0) doesn't allow sharing the text, so
-only problem IDs are stored; the text is downloaded when the job runs.
+only problem IDs are stored; the text is downloaded when the job runs, from
+the dataset's own files at one fixed revision, so the problems never change.
 """
 
+import http.client
 import json
 import random
 import re
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -29,7 +30,9 @@ try:
 except ImportError:
     SSL_CONTEXT = None
 
-FILTER_URL = "https://datasets-server.huggingface.co/filter"
+# The dataset's files, pinned to one revision (the Hub's file CDN, not the flaky dataset server).
+DATA_URL = ("https://huggingface.co/datasets/apple/GSM-Symbolic/resolve/"
+            "93b5b3758d9d9841ffe81d6cd2ae2b030685b078/{config}/test.jsonl")
 
 PROMPT = (
     "Solve the problem. Think step by step, then write the final answer on the last line as: "
@@ -82,35 +85,27 @@ def extract_answer(reply: str) -> float | None:
     return _to_float(numbers[-1]) if numbers else None
 
 
-def _get_with_retries(url: str, attempts: int = 4, pause=time.sleep) -> dict:
-    """The dataset server sometimes answers 500 for a moment: wait and ask again."""
+def _get_with_retries(url: str, attempts: int = 4, pause=time.sleep) -> str:
+    """A download that fails for a moment is tried again after a pause."""
     request = urllib.request.Request(url, headers={"User-Agent": "live-model-map/0.1"})
 
-    def get() -> dict:
+    def get() -> str:
         with urllib.request.urlopen(request, timeout=60, context=SSL_CONTEXT) as resp:
-            return json.load(resp)
+            return resp.read().decode("utf-8")
 
     for attempt in range(1, attempts):
         try:
             return get()
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, UnicodeDecodeError):
             pause(15 * attempt)
     return get()  # last attempt: its error, if any, stops the run
 
 
 def _fetch_rows(config: str = "main") -> list[dict]:
     """One version of each base problem (instance 0): 100 in "main" and "p1", 50 in "p2"."""
-    rows, offset = [], 0
-    while True:
-        query = urllib.parse.urlencode({
-            "dataset": "apple/GSM-Symbolic", "config": config, "split": "test",
-            "where": '"instance"=0', "offset": offset, "length": 100,
-        })
-        data = _get_with_retries(f"{FILTER_URL}?{query}")
-        rows += [r["row"] for r in data["rows"]]
-        offset += 100
-        if offset >= data["num_rows_total"]:
-            return rows
+    text = _get_with_retries(DATA_URL.format(config=config))
+    rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+    return [r for r in rows if int(r["instance"]) == 0]
 
 
 def _sample(rows: list[dict], n: int, seed: int) -> list[tuple[str, dict]]:
